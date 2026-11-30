@@ -1,7 +1,7 @@
 # Publishes the `dev` branch's widget at one fixed address, for the dev Brainigy
 # (ai-agent-backend's config/dev.yml points webchat.scriptUrl here):
 #
-#   https://github.com/ali3nnn/webchat-sdk/releases/download/dev-latest/webchatsdk.js
+#   https://github.com/BrainigyEU/webchat-sdk/releases/download/dev-latest/webchatsdk.js
 #
 # A pre-release that never becomes `latest`, so production and customer embeds,
 # which load releases/latest, stay on what release.yml last cut from main. Its
