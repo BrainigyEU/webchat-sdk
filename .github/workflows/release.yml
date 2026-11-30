@@ -3,7 +3,7 @@
 # browser bundle is attached to it, which is what makes the stable download URL
 # work:
 #
-#   https://github.com/ali3nnn/webchat-sdk/releases/latest/download/webchatsdk.js
+#   https://github.com/BrainigyEU/webchat-sdk/releases/latest/download/webchatsdk.js
 #
 # So releasing is: bump the version in package.json (`npm version <major|minor|
 # patch>`), merge it, done. A commit that does not change the version — a README

@@ -3,7 +3,7 @@
 Drop a chat widget onto any page in two lines:
 
 ```html
-<script src="https://github.com/ali3nnn/webchat-sdk/releases/latest/download/webchatsdk.js"></script>
+<script src="https://github.com/BrainigyEU/webchat-sdk/releases/latest/download/webchatsdk.js"></script>
 <script>
   initWebchat({
     url: "https://your-agent.example.com",
@@ -55,7 +55,7 @@ asset, so a page loads it straight from this repository:
 
 | URL | Gets you |
 |---|---|
-| [`releases/latest/download/webchatsdk.js`](https://github.com/ali3nnn/webchat-sdk/releases/latest/download/webchatsdk.js) | always the newest release — the URL to put in a `<script>` tag |
+| [`releases/latest/download/webchatsdk.js`](https://github.com/BrainigyEU/webchat-sdk/releases/latest/download/webchatsdk.js) | always the newest release — the URL to put in a `<script>` tag |
 | `releases/download/v0.1.0/webchatsdk.js` | a pinned version, if you would rather upgrade deliberately |
 
 A `.js.map` sits next to each one for readable stack traces.
@@ -67,7 +67,7 @@ CSP). To keep everything same-origin, download the asset at deploy time and
 serve it from your own host:
 
 ```bash
-curl -fsSL -o webchatsdk.js https://github.com/ali3nnn/webchat-sdk/releases/latest/download/webchatsdk.js
+curl -fsSL -o webchatsdk.js https://github.com/BrainigyEU/webchat-sdk/releases/latest/download/webchatsdk.js
 ```
 
 An [ai-agent](https://github.com/ali3nnn/ai-agent-studio) deployment does exactly this and
@@ -78,7 +78,7 @@ serves the result at `/webchatsdk.js`.
 For SDK development, or to import the SDK into your own bundle:
 
 ```bash
-git clone git@github.com:ali3nnn/webchat-sdk.git
+git clone git@github.com:BrainigyEU/webchat-sdk.git
 cd webchat-sdk && npm install && npm run build
 ```
 
@@ -103,7 +103,7 @@ git push --follow-tags
 ## The widget
 
 ```html
-<script src="https://github.com/ali3nnn/webchat-sdk/releases/latest/download/webchatsdk.js"></script>
+<script src="https://github.com/BrainigyEU/webchat-sdk/releases/latest/download/webchatsdk.js"></script>
 <script>
   const widget = initWebchat({
     url: "https://your-agent.example.com",
