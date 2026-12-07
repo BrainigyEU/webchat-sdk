@@ -9,6 +9,7 @@ import {
   type ChatToolEvent,
   type SessionReadyEvent,
 } from './protocol.js';
+import { readPage } from './page.js';
 import { createDefaultTokenProvider, pageUrl } from './token.js';
 import { HttpTransport } from './transport-http.js';
 import { SocketTransport } from './transport-socket.js';
@@ -335,8 +336,10 @@ export class WebchatClient extends Emitter<WebchatEvents> {
       }, timeoutMs);
 
       this.pending.set(turn.id, { resolve, reject, timer });
-      const page = pageUrl();
-      transport.send({ id: turn.id, text: turn.text, ...(page ? { pageUrl: page } : {}) });
+      const url = pageUrl();
+      // Read at send time, so it is the page the visitor is looking at now.
+      const page = this.options.pageContent === true ? readPage() : undefined;
+      transport.send({ id: turn.id, text: turn.text, ...(url ? { pageUrl: url } : {}), ...(page ? { page } : {}) });
     });
   }
 
