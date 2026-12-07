@@ -233,6 +233,13 @@ export interface WebchatClientOptions {
    * set false to keep the handshake URL free of ids.
    */
   correlationIds?: boolean;
+  /**
+   * Send what the visitor sees on the page (title, address, description,
+   * language, visible text) with each message, for the agent's
+   * `read_current_page` tool. Off by default; the widget turns it on when the
+   * project uses the tool. Form values are never sent.
+   */
+  pageContent?: boolean;
 }
 
 export interface WebchatEvents {

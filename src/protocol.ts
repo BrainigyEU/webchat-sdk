@@ -80,6 +80,21 @@ export interface ChatSendEvent {
    * was written. Optional: agents and widgets older than it simply omit it.
    */
   pageUrl?: string;
+  /**
+   * What the widget read from that page, for the agent's `read_current_page`
+   * tool. Sent only when the client option `pageContent` is on (the widget
+   * turns it on when GET /widget/config says the project uses the tool).
+   */
+  page?: PageSnapshot;
+}
+
+/** See ChatSendEvent.page. `content` is at most 20,000 characters. */
+export interface PageSnapshot {
+  title?: string;
+  url?: string;
+  description?: string;
+  lang?: string;
+  content?: string;
 }
 
 export interface ChatCancelEvent {
