@@ -955,7 +955,7 @@ export function initWebchat(
           headers: clientOptions.headers,
         });
         if (response.ok) {
-          const config = (await response.json()) as { agentId?: string; webchat?: WebchatSettings; transport?: string };
+          const config = (await response.json()) as { agentId?: string; webchat?: WebchatSettings; transport?: string; pageContent?: boolean };
           if (config.webchat) settings = mergeSettings(DEFAULT_SETTINGS, config.webchat, options.settings, shortcutOverrides);
           // A plan that requires the agent's watermark marks it locked, and then
           // it is the one shown — the embed's own settings do not get the last word.
@@ -972,6 +972,9 @@ export function initWebchat(
           if (!current.transport && isTransportName(config.transport)) {
             current.transport = config.transport;
           }
+          // The project uses read_current_page: send the page with each message,
+          // unless the embed decided itself (`pageContent` in the options).
+          if (current.pageContent === undefined && config.pageContent === true) current.pageContent = true;
         }
       } catch {
         // Offline or older agent: keep the defaults and overrides.

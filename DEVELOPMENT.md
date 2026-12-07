@@ -331,6 +331,7 @@ does not surface is still available.
 | `headers` | — | Extra headers for the default token endpoint |
 | `fetch` | `globalThis.fetch` | Injectable fetch |
 | `correlationIds` | `true` | Put `sessionId` and `agentId` in the handshake URL for log correlation |
+| `pageContent` | `false` | Send the page's title, address, description, language and visible text with each message, for the agent's `read_current_page` tool. The widget sets it from `pageContent` in GET /widget/config. Form values are never sent |
 
 Methods: `connect()`, `send(text)` → resolves with the finished assistant
 message (a message sent during another reply waits its turn, in order; `reset()`
