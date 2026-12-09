@@ -70,6 +70,10 @@ export const WIDGET_CSS = `
 .avatar { width: 36px; height: 36px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--wc-accent); color: var(--wc-on-accent); font-size: 14px; font-weight: 600; overflow: hidden; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .header .avatar { background: var(--wc-header-icon-bg); color: var(--wc-header-icon-fg); }
+/* A picture brings its own background: a transparent one shows the panel behind it,
+   unless a header icon colour was chosen for the header's circle. */
+.avatar.image { background: transparent; }
+.root[data-header-icon="set"] .header .avatar.image { background: var(--wc-header-icon-bg); }
 .title { font-size: 14px; font-weight: 600; margin: 0; }
 .subtitle { font-size: 12px; opacity: .7; margin: 1px 0 0; display: flex; align-items: center; gap: 6px; }
 .header .spacer { margin-left: auto; }
