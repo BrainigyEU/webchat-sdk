@@ -470,6 +470,8 @@ export function initWebchat(
     root.dataset.bubbles = settings.bubbleStyle;
     root.dataset.avatars = String(settings.showAvatarOnMessages);
     root.dataset.timestamps = settings.timestamps;
+    // An image avatar sits on no circle unless a header icon colour was chosen.
+    root.dataset.headerIcon = colors.headerIcon ? 'set' : 'auto';
     root.style.setProperty('--wc-accent', colors.launcher);
     root.style.setProperty('--wc-on-accent', contrastColor(colors.launcher));
     root.style.setProperty('--wc-bg', colors.background);
@@ -565,6 +567,7 @@ export function initWebchat(
 
   function renderAvatar(node: HTMLElement, url: string): void {
     node.replaceChildren();
+    node.classList.toggle('image', Boolean(url));
     if (url) {
       const img = element('img');
       img.src = url;
