@@ -35,6 +35,11 @@ export const WIDGET_CSS = `
 .root[data-position="bottom-right"] { right: 20px; bottom: 20px; }
 .root[data-position="bottom-left"] { left: 20px; bottom: 20px; align-items: flex-start; }
 .root[data-inline="true"] { position: static; width: 100%; height: 100%; }
+/* Floating inside an element (the container option): its corner, its size. */
+.root[data-contained="true"] { position: absolute; z-index: 1; top: 16px; bottom: 16px; left: 16px; right: 16px; justify-content: flex-end; pointer-events: none; }
+.root[data-contained="true"][data-ready="true"] > * { pointer-events: auto; }
+.root[data-contained="true"] .panel { width: min(400px, 100%); height: auto; flex: 0 1 600px; min-height: 0; }
+.root[data-contained="true"] .launcher { flex: none; }
 
 .launcher {
   width: 58px; height: 58px; border-radius: 50%; border: 0; cursor: pointer;
@@ -151,15 +156,15 @@ export const WIDGET_CSS = `
    not zoom the page in when it is focused. 100dvh keeps the composer above
    the browser's own toolbars; 100vh is the fallback for older browsers. */
 @media (max-width: 600px) {
-  .root[data-inline="false"][data-open="true"] { inset: 0; gap: 0; }
-  .root[data-inline="false"][data-open="true"] .panel {
+  .root[data-inline="false"][data-contained="false"][data-open="true"] { inset: 0; gap: 0; }
+  .root[data-inline="false"][data-contained="false"][data-open="true"] .panel {
     width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; box-shadow: none;
     padding-bottom: env(safe-area-inset-bottom);
   }
-  .root[data-inline="false"][data-open="true"] .header { padding-top: calc(12px + env(safe-area-inset-top)); }
-  .root[data-inline="false"][data-open="true"] .launcher,
-  .root[data-inline="false"][data-open="true"] .teaser { display: none; }
-  .root[data-inline="false"][data-open="true"] .composer input { font-size: 16px; }
+  .root[data-inline="false"][data-contained="false"][data-open="true"] .header { padding-top: calc(12px + env(safe-area-inset-top)); }
+  .root[data-inline="false"][data-contained="false"][data-open="true"] .launcher,
+  .root[data-inline="false"][data-contained="false"][data-open="true"] .teaser { display: none; }
+  .root[data-inline="false"][data-contained="false"][data-open="true"] .composer input { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .typing span { animation: none; } .launcher { transition: none; } .teaser { animation: none; } }
 

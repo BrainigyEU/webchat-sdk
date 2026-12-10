@@ -68,6 +68,7 @@ You can also add options to the `initWebchat({ … })` call. An option in the sn
 | `position` | `bottom-right` | The corner of the button: `bottom-right` or `bottom-left`. |
 | `accent` | the Studio color | One color for the button and for the visitor's messages, for example `"#3b5bdb"`. |
 | `target` | none | A CSS selector or an element. The panel shows inside this element, not in a corner. Refer to [Show the chat inside your page](#show-the-chat-inside-your-page). |
+| `container` | none | A CSS selector or an element. The chat button and the panel float in the corner of this element, not of the page. For previews. Give the element `position: relative` and a height. Not used with `target`. |
 | `launcher` | `true` (`false` with `target`) | Show the chat button. |
 | `open` | `false` (`true` with `target`) | Open the panel when the page loads. |
 | `connectOn` | `open` | `open`: connect to the agent when the visitor opens the panel. `load`: connect when the page loads. |

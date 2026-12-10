@@ -34,6 +34,13 @@ export interface WebchatWidgetOptions extends Omit<WebchatClientOptions, 'autoCo
   position?: 'bottom-right' | 'bottom-left';
   /** Mount inside this element (selector or node) instead of floating. */
   target?: string | HTMLElement;
+  /**
+   * Float inside this element (selector or node) instead of over the page:
+   * launcher, teaser and panel sit in its corner, sized to it. For previews
+   * such as the Chat Studio's; give the element `position: relative` and a
+   * height. Ignored when `target` is given.
+   */
+  container?: string | HTMLElement;
   /** Show the floating launcher button. Defaults to true unless `target` is set. */
   launcher?: boolean;
   /** Start with the panel open. Defaults to false unless `target` is set. */
@@ -311,6 +318,16 @@ export function initWebchat(
     throw new Error(`initWebchat(): no element matches target ${String(options.target)}.`);
   }
 
+  const container =
+    target || !options.container
+      ? undefined
+      : typeof options.container === 'string'
+        ? document.querySelector<HTMLElement>(options.container)
+        : options.container;
+  if (!target && options.container && !container) {
+    throw new Error(`initWebchat(): no element matches container ${String(options.container)}.`);
+  }
+
   const inline = Boolean(target);
   const showLauncher = options.launcher ?? !inline;
   let isOpen = options.open ?? inline;
@@ -329,7 +346,7 @@ export function initWebchat(
   // ── DOM ────────────────────────────────────────────────────────────────────
   const host = element('div');
   host.setAttribute('data-webchat', options.projectToken ?? 'agent');
-  (target ?? document.body).append(host);
+  (target ?? container ?? document.body).append(host);
   const shadow = host.attachShadow({ mode: 'open' });
 
   const style = element('style');
@@ -338,6 +355,7 @@ export function initWebchat(
 
   const root = element('div', 'root');
   root.dataset.inline = String(inline);
+  root.dataset.contained = String(Boolean(container));
   root.dataset.open = String(isOpen);
   // Kept invisible until the settings are final; see `markReady` below.
   root.dataset.ready = 'false';
@@ -426,7 +444,7 @@ export function initWebchat(
   // ── client ─────────────────────────────────────────────────────────────────
   const {
     settings: _settings, fetchConfig: _fetch, title: _t, subtitle: _s, greeting: _g, placeholder: _p,
-    position: _pos, target: _target, launcher: _l, open: _o, connectOn, accent: _a, storageKey: _k, previewError: _pe,
+    position: _pos, target: _target, container: _container, launcher: _l, open: _o, connectOn, accent: _a, storageKey: _k, previewError: _pe,
     ...clientOptions
   } = options;
   // Nothing is written to the visitor's browser until they send their first
@@ -894,7 +912,7 @@ export function initWebchat(
   const phone = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 600px)') : undefined;
   let heldOverflow: string | undefined;
   function syncPageScroll(): void {
-    const hold = isOpen && !inline && !destroyed && Boolean(phone?.matches);
+    const hold = isOpen && !inline && !container && !destroyed && Boolean(phone?.matches);
     const page = document.documentElement;
     if (hold && heldOverflow === undefined) {
       heldOverflow = page.style.overflow;
