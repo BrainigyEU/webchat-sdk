@@ -50,11 +50,19 @@ export interface ChatToolEvent {
   error?: string;
 }
 
+/**
+ * A button under a message: `text` sends its label as the visitor's next
+ * message, `link` opens its URL in a new tab.
+ */
+export type QuickReply = { type: 'text'; label: string } | { type: 'link'; label: string; url: string };
+
 export interface ChatCompleteEvent {
   messageId: string;
   replyTo: string;
   text: string;
   finishReason: string;
+  /** Follow-up buttons the agent suggests under this reply, when the project turned them on. */
+  quickReplies?: QuickReply[];
   usage?: { inputTokens?: number; outputTokens?: number };
 }
 

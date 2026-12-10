@@ -560,6 +560,7 @@ export class WebchatClient extends Emitter<WebchatEvents> {
       message.text = event.text || message.text;
       message.status = 'complete';
       message.usage = event.usage;
+      if (Array.isArray(event.quickReplies) && event.quickReplies.length > 0) message.quickReplies = event.quickReplies;
       this.emit('message', { ...message, tools: [...message.tools] });
       this.emit('complete', { ...message, tools: [...message.tools] });
     }

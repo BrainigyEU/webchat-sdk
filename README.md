@@ -68,6 +68,7 @@ You can also add options to the `initWebchat({ … })` call. An option in the sn
 | `position` | `bottom-right` | The corner of the button: `bottom-right` or `bottom-left`. |
 | `accent` | the Studio color | One color for the button and for the visitor's messages, for example `"#3b5bdb"`. |
 | `target` | none | A CSS selector or an element. The panel shows inside this element, not in a corner. Refer to [Show the chat inside your page](#show-the-chat-inside-your-page). |
+| `container` | none | A CSS selector or an element. The chat button and the panel float in the corner of this element, not of the page. For previews. Give the element `position: relative` and a height. Not used with `target`. |
 | `launcher` | `true` (`false` with `target`) | Show the chat button. |
 | `open` | `false` (`true` with `target`) | Open the panel when the page loads. |
 | `connectOn` | `open` | `open`: connect to the agent when the visitor opens the panel. `load`: connect when the page loads. |
@@ -120,6 +121,7 @@ initWebchat({
 | `bubbleStyle` | `round` or `wide`. |
 | `colors` | `launcher`, `userBubble`, `assistantBubble`, `background`, `header`, `headerIcon`. Each value is a CSS color. |
 | `greetings` | A list of messages that show before the first question. |
+| `quickReplies` | Buttons that show under the greetings until the first question. `{ type: "text", label }` sends the label as a message. `{ type: "link", label, url }` opens the URL in a new tab. |
 | `teaser` | `{ enabled, text, delayMs }`. A message next to the button. It shows after `delayMs` milliseconds if the visitor did not open the chat. |
 | `disclaimer` | `{ enabled, text }`. A notice that the answers come from AI. |
 | `inputPlaceholder` | Text. |

@@ -35,6 +35,11 @@ export const WIDGET_CSS = `
 .root[data-position="bottom-right"] { right: 20px; bottom: 20px; }
 .root[data-position="bottom-left"] { left: 20px; bottom: 20px; align-items: flex-start; }
 .root[data-inline="true"] { position: static; width: 100%; height: 100%; }
+/* Floating inside an element (the container option): its corner, its size. */
+.root[data-contained="true"] { position: absolute; z-index: 1; top: 16px; bottom: 16px; left: 16px; right: 16px; justify-content: flex-end; pointer-events: none; }
+.root[data-contained="true"][data-ready="true"] > * { pointer-events: auto; }
+.root[data-contained="true"] .panel { width: min(400px, 100%); height: auto; flex: 0 1 600px; min-height: 0; }
+.root[data-contained="true"] .launcher { flex: none; }
 
 .launcher {
   width: 58px; height: 58px; border-radius: 50%; border: 0; cursor: pointer;
@@ -70,6 +75,10 @@ export const WIDGET_CSS = `
 .avatar { width: 36px; height: 36px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--wc-accent); color: var(--wc-on-accent); font-size: 14px; font-weight: 600; overflow: hidden; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .header .avatar { background: var(--wc-header-icon-bg); color: var(--wc-header-icon-fg); }
+/* A picture brings its own background: a transparent one shows the panel behind it,
+   unless a header icon colour was chosen for the header's circle. */
+.avatar.image { background: transparent; }
+.root[data-header-icon="set"] .header .avatar.image { background: var(--wc-header-icon-bg); }
 .title { font-size: 14px; font-weight: 600; margin: 0; }
 .subtitle { font-size: 12px; opacity: .7; margin: 1px 0 0; display: flex; align-items: center; gap: 6px; }
 .header .spacer { margin-left: auto; }
@@ -93,9 +102,10 @@ export const WIDGET_CSS = `
 .group[data-role="assistant"] .group-body { align-items: flex-start; max-width: 100%; }
 .group-head { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--wc-muted); }
 .group-head .avatar { width: 26px; height: 26px; font-size: 11px; }
-.group[data-role="user"] .group-head { display: none; }
 .root[data-avatars="false"] .group-head .avatar { display: none; }
 .root[data-timestamps="hidden"] .time { display: none; }
+/* The visitor's head holds only the time, so it goes away with the time. */
+.root[data-timestamps="hidden"] .group[data-role="user"] .group-head { display: none; }
 .root[data-avatars="false"][data-timestamps="hidden"] .group-head { display: none; }
 .group-body { display: flex; flex-direction: column; gap: 6px; }
 .group[data-role="user"] .group-body { align-items: flex-end; }
@@ -126,7 +136,6 @@ export const WIDGET_CSS = `
 .bubble.md pre { margin: 0 0 8px; padding: 10px 12px; border-radius: 8px; background: rgba(0, 0, 0, 0.06); overflow-x: auto; }
 .bubble.md pre code { background: none; padding: 0; white-space: pre; }
 .meta { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--wc-muted); padding: 0 4px; min-height: 16px; }
-.msg[data-role="user"] .meta { justify-content: flex-end; }
 
 .tools { display: flex; flex-wrap: wrap; gap: 6px; }
 .tool { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--wc-line); color: var(--wc-muted); }
@@ -147,18 +156,28 @@ export const WIDGET_CSS = `
    not zoom the page in when it is focused. 100dvh keeps the composer above
    the browser's own toolbars; 100vh is the fallback for older browsers. */
 @media (max-width: 600px) {
-  .root[data-inline="false"][data-open="true"] { inset: 0; gap: 0; }
-  .root[data-inline="false"][data-open="true"] .panel {
+  .root[data-inline="false"][data-contained="false"][data-open="true"] { inset: 0; gap: 0; }
+  .root[data-inline="false"][data-contained="false"][data-open="true"] .panel {
     width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; box-shadow: none;
     padding-bottom: env(safe-area-inset-bottom);
   }
-  .root[data-inline="false"][data-open="true"] .header { padding-top: calc(12px + env(safe-area-inset-top)); }
-  .root[data-inline="false"][data-open="true"] .launcher,
-  .root[data-inline="false"][data-open="true"] .teaser { display: none; }
-  .root[data-inline="false"][data-open="true"] .composer input { font-size: 16px; }
+  .root[data-inline="false"][data-contained="false"][data-open="true"] .header { padding-top: calc(12px + env(safe-area-inset-top)); }
+  .root[data-inline="false"][data-contained="false"][data-open="true"] .launcher,
+  .root[data-inline="false"][data-contained="false"][data-open="true"] .teaser { display: none; }
+  .root[data-inline="false"][data-contained="false"][data-open="true"] .composer input { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .typing span { animation: none; } .launcher { transition: none; } .teaser { animation: none; } }
 
+.quick-replies { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; margin-top: 2px; }
+.root[data-gated="true"] .quick-replies { display: none; }
+.quick-reply {
+  display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: 13px; line-height: 1.3; padding: 6px 12px;
+  border-radius: 999px; border: 1px solid var(--wc-accent); background: var(--wc-bg); color: var(--wc-accent);
+  cursor: pointer; text-decoration: none; max-width: 100%; text-align: left; overflow-wrap: anywhere;
+}
+.quick-reply:hover { background: var(--wc-accent); color: var(--wc-on-accent); }
+.quick-reply:focus-visible { outline: 2px solid var(--wc-accent); outline-offset: 2px; }
+.quick-reply svg { width: 12px; height: 12px; flex: none; }
 .composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--wc-line); background: var(--wc-bg); }
 .composer input {
   flex: 1; min-width: 0; padding: 10px 14px; font-size: 14px;

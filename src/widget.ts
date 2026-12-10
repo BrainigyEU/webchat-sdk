@@ -11,6 +11,7 @@ import type {
   WebchatSettings,
   WebchatSettingsOverrides,
 } from './types.js';
+import type { QuickReply } from './protocol.js';
 import { WIDGET_CSS } from './widget-styles.js';
 
 export interface WebchatWidgetOptions extends Omit<WebchatClientOptions, 'autoConnect'> {
@@ -33,6 +34,13 @@ export interface WebchatWidgetOptions extends Omit<WebchatClientOptions, 'autoCo
   position?: 'bottom-right' | 'bottom-left';
   /** Mount inside this element (selector or node) instead of floating. */
   target?: string | HTMLElement;
+  /**
+   * Float inside this element (selector or node) instead of over the page:
+   * launcher, teaser and panel sit in its corner, sized to it. For previews
+   * such as the Chat Studio's; give the element `position: relative` and a
+   * height. Ignored when `target` is given.
+   */
+  container?: string | HTMLElement;
   /** Show the floating launcher button. Defaults to true unless `target` is set. */
   launcher?: boolean;
   /** Start with the panel open. Defaults to false unless `target` is set. */
@@ -89,6 +97,9 @@ const CHAT_ICON = strokeIcon(LAUNCHER_ICONS.bubble!);
 
 /** The header's close button. An SVG, not a × character, so it sits centred and matches the new chat icon's weight. */
 const CLOSE_ICON = strokeIcon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>');
+
+/** On a link quick reply: it opens a page rather than sending a message. */
+const EXTERNAL_ICON = strokeIcon('<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>');
 
 /**
  * Glyphs for the header's "new chat" button; `settings.newChatIcon` names one.
@@ -157,6 +168,7 @@ export function mergeSettings(base: WebchatSettings, ...patches: (WebchatSetting
       watermark: { ...result.watermark, ...(patch.watermark ?? {}) },
       privacy: { ...result.privacy, ...(patch.privacy ?? {}) },
       greetings: patch.greetings ?? result.greetings,
+      quickReplies: patch.quickReplies ?? result.quickReplies,
     };
   }
   return result;
@@ -306,6 +318,16 @@ export function initWebchat(
     throw new Error(`initWebchat(): no element matches target ${String(options.target)}.`);
   }
 
+  const container =
+    target || !options.container
+      ? undefined
+      : typeof options.container === 'string'
+        ? document.querySelector<HTMLElement>(options.container)
+        : options.container;
+  if (!target && options.container && !container) {
+    throw new Error(`initWebchat(): no element matches container ${String(options.container)}.`);
+  }
+
   const inline = Boolean(target);
   const showLauncher = options.launcher ?? !inline;
   let isOpen = options.open ?? inline;
@@ -324,7 +346,7 @@ export function initWebchat(
   // ── DOM ────────────────────────────────────────────────────────────────────
   const host = element('div');
   host.setAttribute('data-webchat', options.projectToken ?? 'agent');
-  (target ?? document.body).append(host);
+  (target ?? container ?? document.body).append(host);
   const shadow = host.attachShadow({ mode: 'open' });
 
   const style = element('style');
@@ -333,6 +355,7 @@ export function initWebchat(
 
   const root = element('div', 'root');
   root.dataset.inline = String(inline);
+  root.dataset.contained = String(Boolean(container));
   root.dataset.open = String(isOpen);
   // Kept invisible until the settings are final; see `markReady` below.
   root.dataset.ready = 'false';
@@ -412,7 +435,7 @@ export function initWebchat(
   // ── client ─────────────────────────────────────────────────────────────────
   const {
     settings: _settings, fetchConfig: _fetch, title: _t, subtitle: _s, greeting: _g, placeholder: _p,
-    position: _pos, target: _target, launcher: _l, open: _o, connectOn, accent: _a, storageKey: _k, previewError: _pe,
+    position: _pos, target: _target, container: _container, launcher: _l, open: _o, connectOn, accent: _a, storageKey: _k, previewError: _pe,
     ...clientOptions
   } = options;
   // Nothing is written to the visitor's browser until they send their first
@@ -454,7 +477,9 @@ export function initWebchat(
   let restoredSessionId: string | undefined = clientOptions.sessionId;
   const client = new WebchatClient({ ...clientOptions, userId, sessionId: restoredSessionId });
 
-  const rendered = new Map<string, { wrapper: HTMLElement; bubble: HTMLElement; tools: HTMLElement; meta: HTMLElement; feedback: HTMLElement; time: HTMLElement }>();
+  /** Agent messages also carry tool labels and a meta row (rating); visitor messages are only a bubble. */
+  interface AgentParts { tools: HTMLElement; meta: HTMLElement; feedback: HTMLElement; replies: HTMLElement }
+  const rendered = new Map<string, { wrapper: HTMLElement; bubble: HTMLElement; time: HTMLElement; agent?: AgentParts }>();
   /** Consecutive messages from one side share a block: one avatar and time, many bubbles. */
   interface MessageGroup { role: 'user' | 'assistant'; node: HTMLElement; body: HTMLElement; time: HTMLElement }
   let openGroup: MessageGroup | undefined;
@@ -470,6 +495,8 @@ export function initWebchat(
     root.dataset.bubbles = settings.bubbleStyle;
     root.dataset.avatars = String(settings.showAvatarOnMessages);
     root.dataset.timestamps = settings.timestamps;
+    // An image avatar sits on no circle unless a header icon colour was chosen.
+    root.dataset.headerIcon = colors.headerIcon ? 'set' : 'auto';
     root.style.setProperty('--wc-accent', colors.launcher);
     root.style.setProperty('--wc-on-accent', contrastColor(colors.launcher));
     root.style.setProperty('--wc-bg', colors.background);
@@ -510,6 +537,7 @@ export function initWebchat(
     gateAccept.textContent = settings.privacy.acceptLabel;
     privacyAccepted = !settings.privacy.enabled || Boolean(storageRead<string>(privacyKey()));
     gate.hidden = privacyAccepted;
+    root.dataset.gated = String(!privacyAccepted);
 
     teaserText.textContent = settings.teaser.text;
     renderLauncher();
@@ -565,6 +593,7 @@ export function initWebchat(
 
   function renderAvatar(node: HTMLElement, url: string): void {
     node.replaceChildren();
+    node.classList.toggle('image', Boolean(url));
     if (url) {
       const img = element('img');
       img.src = url;
@@ -586,6 +615,44 @@ export function initWebchat(
       appendBubble('assistant', greeting, `greeting-${index}`, new Date().toISOString(), greetingGroup);
       greetingCount += 1;
     }
+    greetingGroup?.body.append(quickReplyRow(settings.quickReplies ?? []));
+  }
+
+  /**
+   * Quick-reply buttons stay where they were drawn — under the greetings, or
+   * under the reply that suggested them — and stay clickable: a click while
+   * the agent is answering is queued like a typed message. A text button
+   * sends its label; a link opens in a new tab. Hidden behind the privacy
+   * notice by CSS (data-gated).
+   */
+  function quickReplyRow(replies: QuickReply[]): HTMLElement {
+    const row = element('div', 'quick-replies');
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', 'Suggested replies');
+    fillQuickReplies(row, replies);
+    return row;
+  }
+
+  function fillQuickReplies(row: HTMLElement, replies: QuickReply[]): void {
+    row.replaceChildren();
+    for (const reply of replies) {
+      if (!reply.label.trim()) continue;
+      if (reply.type === 'link') {
+        if (!/^https?:\/\//i.test(reply.url)) continue;
+        const link = element('a', 'quick-reply link', reply.label);
+        link.href = reply.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.insertAdjacentHTML('beforeend', EXTERNAL_ICON);
+        row.append(link);
+      } else {
+        const button = element('button', 'quick-reply', reply.label);
+        button.type = 'button';
+        button.addEventListener('click', () => sendText(reply.label));
+        row.append(button);
+      }
+    }
+    row.hidden = row.childElementCount === 0;
   }
 
   let outageTurn = 0;
@@ -611,15 +678,18 @@ export function initWebchat(
     }, 900);
   }
 
-  /** A block of messages: avatar and time on top, bubbles stacked underneath. */
+  /** A block of messages: head on top (agent: avatar and time; visitor: time only), bubbles stacked underneath. */
   function createGroup(role: 'user' | 'assistant', createdAt: string, where: 'append' | 'prepend' = 'append'): MessageGroup {
     const node = element('div', 'group');
     node.dataset.role = role;
     const head = element('div', 'group-head');
-    const avatar = element('div', 'avatar');
-    renderAvatar(avatar, settings.avatarUrl);
     const time = element('span', 'time', formatTime(createdAt, settings.timestamps));
-    head.append(avatar, time);
+    if (role === 'assistant') {
+      const avatar = element('div', 'avatar');
+      renderAvatar(avatar, settings.avatarUrl);
+      head.append(avatar);
+    }
+    head.append(time);
     const body = element('div', 'group-body');
     node.append(head, body);
     if (where === 'prepend') log.prepend(node);
@@ -637,17 +707,18 @@ export function initWebchat(
     const wrapper = element('div', 'msg');
     wrapper.dataset.role = role;
     const bubble = element('div', 'bubble', text);
-    const tools = element('div', 'tools');
-    const meta = element('div', 'meta');
-    const feedback = element('span', 'feedback');
-    // The assistant's time belongs to the block; only its first message writes it.
-    const time = role === 'assistant' ? (lead ? group.time : element('span', 'time')) : element('span', 'time', formatTime(createdAt, settings.timestamps));
-    if (role === 'user') meta.append(time);
-    meta.append(feedback);
-    wrapper.append(bubble, tools, meta);
-    meta.hidden = role === 'assistant' || settings.timestamps === 'hidden';
+    wrapper.append(bubble);
+    // The time belongs to the block; only its first message writes it.
+    const time = lead ? group.time : element('span', 'time');
+    let agent: AgentParts | undefined;
+    if (role === 'assistant') {
+      agent = { tools: element('div', 'tools'), meta: element('div', 'meta'), feedback: element('span', 'feedback'), replies: quickReplyRow([]) };
+      agent.meta.append(agent.feedback);
+      agent.meta.hidden = true;
+      wrapper.append(agent.tools, agent.meta, agent.replies);
+    }
     group.body.append(wrapper);
-    rendered.set(id, { wrapper, bubble, tools, meta, feedback, time });
+    rendered.set(id, { wrapper, bubble, time, agent });
     if (role === 'user') syncNewChatButton();
     scrollToEnd();
     return wrapper;
@@ -684,14 +755,20 @@ export function initWebchat(
       entry.bubble.textContent = failure ?? message.text;
     }
 
-    entry.tools.replaceChildren(
-      ...(settings.showTools
-        ? [...new Set(message.tools.map((tool) => tool.label))].map((label) => element('span', 'tool', label))
-        : []),
-    );
+    const agent = entry.agent;
+    if (agent) renderAgentParts(agent, message);
+    scrollToEnd();
+    persist();
+  }
 
-    const canRate = settings.feedbackEnabled && message.role === 'assistant' && message.status === 'complete';
-    entry.feedback.replaceChildren();
+  /** Tool labels and rating buttons under an agent message; an empty row is hidden so it adds no gap. */
+  function renderAgentParts(agent: AgentParts, message: WebchatMessage): void {
+    const labels = settings.showTools ? [...new Set(message.tools.map((tool) => tool.label))] : [];
+    agent.tools.replaceChildren(...labels.map((label) => element('span', 'tool', label)));
+    agent.tools.hidden = labels.length === 0;
+
+    const canRate = settings.feedbackEnabled && message.status === 'complete';
+    agent.feedback.replaceChildren();
     if (canRate) {
       for (const rating of ['up', 'down'] as const) {
         const button = element('button');
@@ -702,12 +779,12 @@ export function initWebchat(
         button.addEventListener('click', () => {
           client.feedback(message.id, message.feedback === rating ? null : rating);
         });
-        entry.feedback.append(button);
+        agent.feedback.append(button);
       }
     }
-    entry.meta.hidden = message.role === 'assistant' ? !canRate : settings.timestamps === 'hidden';
-    scrollToEnd();
-    persist();
+    agent.meta.hidden = !canRate;
+    // Follow-ups stay under the reply that suggested them, once it is complete.
+    fillQuickReplies(agent.replies, message.status === 'complete' ? message.quickReplies ?? [] : []);
   }
 
   function persist(): void {
@@ -786,6 +863,7 @@ export function initWebchat(
     privacyAccepted = true;
     storageWrite(privacyKey(), new Date().toISOString());
     gate.hidden = true;
+    root.dataset.gated = 'false';
     input.focus();
   });
 
@@ -827,7 +905,7 @@ export function initWebchat(
   const phone = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 600px)') : undefined;
   let heldOverflow: string | undefined;
   function syncPageScroll(): void {
-    const hold = isOpen && !inline && !destroyed && Boolean(phone?.matches);
+    const hold = isOpen && !inline && !container && !destroyed && Boolean(phone?.matches);
     const page = document.documentElement;
     if (hold && heldOverflow === undefined) {
       heldOverflow = page.style.overflow;
@@ -911,6 +989,12 @@ export function initWebchat(
     const text = input.value.trim();
     if (text === '' || !privacyAccepted) return;
     input.value = '';
+    sendText(text);
+  }
+
+  /** A typed message, or the label of a quick reply. */
+  function sendText(text: string): void {
+    if (!privacyAccepted) return;
     if (options.previewError) {
       simulateOutage(text);
       return;
