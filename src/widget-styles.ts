@@ -168,7 +168,8 @@ export const WIDGET_CSS = `
 }
 @media (prefers-reduced-motion: reduce) { .typing span { animation: none; } .launcher { transition: none; } .teaser { animation: none; } }
 
-.quick-replies { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; margin-top: -6px; }
+.quick-replies { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; margin-top: 2px; }
+.root[data-gated="true"] .quick-replies { display: none; }
 .quick-reply {
   display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: 13px; line-height: 1.3; padding: 6px 12px;
   border-radius: 999px; border: 1px solid var(--wc-accent); background: var(--wc-bg); color: var(--wc-accent);

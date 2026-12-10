@@ -390,15 +390,6 @@ export function initWebchat(
   log.setAttribute('role', 'log');
   log.setAttribute('aria-live', 'polite');
 
-  /**
-   * Quick-reply buttons for the greetings or the latest reply. They live in
-   * the log, always last, so they sit right under the bubble they belong to;
-   * detached while there are none.
-   */
-  const quickBar = element('div', 'quick-replies');
-  quickBar.setAttribute('role', 'group');
-  quickBar.setAttribute('aria-label', 'Suggested replies');
-
   const composer = element('form', 'composer');
   const input = element('input');
   input.type = 'text';
@@ -487,7 +478,7 @@ export function initWebchat(
   const client = new WebchatClient({ ...clientOptions, userId, sessionId: restoredSessionId });
 
   /** Agent messages also carry tool labels and a meta row (rating); visitor messages are only a bubble. */
-  interface AgentParts { tools: HTMLElement; meta: HTMLElement; feedback: HTMLElement }
+  interface AgentParts { tools: HTMLElement; meta: HTMLElement; feedback: HTMLElement; replies: HTMLElement }
   const rendered = new Map<string, { wrapper: HTMLElement; bubble: HTMLElement; time: HTMLElement; agent?: AgentParts }>();
   /** Consecutive messages from one side share a block: one avatar and time, many bubbles. */
   interface MessageGroup { role: 'user' | 'assistant'; node: HTMLElement; body: HTMLElement; time: HTMLElement }
@@ -546,13 +537,13 @@ export function initWebchat(
     gateAccept.textContent = settings.privacy.acceptLabel;
     privacyAccepted = !settings.privacy.enabled || Boolean(storageRead<string>(privacyKey()));
     gate.hidden = privacyAccepted;
+    root.dataset.gated = String(!privacyAccepted);
 
     teaserText.textContent = settings.teaser.text;
     renderLauncher();
 
     renderGreetings();
     for (const message of client.messages) renderMessage(message);
-    renderQuickReplies();
     scheduleTeaser();
   }
 
@@ -624,18 +615,28 @@ export function initWebchat(
       appendBubble('assistant', greeting, `greeting-${index}`, new Date().toISOString(), greetingGroup);
       greetingCount += 1;
     }
+    greetingGroup?.body.append(quickReplyRow(settings.quickReplies ?? []));
   }
 
   /**
-   * The buttons for where the conversation stands: the greetings' until the
-   * visitor has said anything, then those of the latest reply — and none while
-   * a reply streams, after a failure, or behind the privacy notice. A text
-   * button sends its label like a typed message; a link opens in a new tab.
+   * Quick-reply buttons stay where they were drawn — under the greetings, or
+   * under the reply that suggested them — and stay clickable: a click while
+   * the agent is answering is queued like a typed message. A text button
+   * sends its label; a link opens in a new tab. Hidden behind the privacy
+   * notice by CSS (data-gated).
    */
-  function renderQuickReplies(): void {
-    const replies = currentQuickReplies();
-    quickBar.replaceChildren();
+  function quickReplyRow(replies: QuickReply[]): HTMLElement {
+    const row = element('div', 'quick-replies');
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', 'Suggested replies');
+    fillQuickReplies(row, replies);
+    return row;
+  }
+
+  function fillQuickReplies(row: HTMLElement, replies: QuickReply[]): void {
+    row.replaceChildren();
     for (const reply of replies) {
+      if (!reply.label.trim()) continue;
       if (reply.type === 'link') {
         if (!/^https?:\/\//i.test(reply.url)) continue;
         const link = element('a', 'quick-reply link', reply.label);
@@ -643,30 +644,15 @@ export function initWebchat(
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
         link.insertAdjacentHTML('beforeend', EXTERNAL_ICON);
-        quickBar.append(link);
+        row.append(link);
       } else {
         const button = element('button', 'quick-reply', reply.label);
         button.type = 'button';
         button.addEventListener('click', () => sendText(reply.label));
-        quickBar.append(button);
+        row.append(button);
       }
     }
-    if (quickBar.childElementCount === 0) quickBar.remove();
-    else if (log.lastElementChild !== quickBar) {
-      log.append(quickBar);
-      scrollToEnd();
-    }
-  }
-
-  function currentQuickReplies(): QuickReply[] {
-    if (!privacyAccepted) return [];
-    // Read off the log, like the new-chat button: the outage preview draws messages the client never sees.
-    if (!log.querySelector('.msg[data-role="user"]')) return (settings.quickReplies ?? []).filter((reply) => reply.label.trim());
-    const last = client.messages.at(-1);
-    if (last?.role !== 'assistant' || last.status !== 'complete') return [];
-    // Not once something else (a connection notice) was said after it.
-    if ([...log.querySelectorAll('.msg')].at(-1) !== rendered.get(last.id)?.wrapper) return [];
-    return last.quickReplies ?? [];
+    row.hidden = row.childElementCount === 0;
   }
 
   let outageTurn = 0;
@@ -726,10 +712,10 @@ export function initWebchat(
     const time = lead ? group.time : element('span', 'time');
     let agent: AgentParts | undefined;
     if (role === 'assistant') {
-      agent = { tools: element('div', 'tools'), meta: element('div', 'meta'), feedback: element('span', 'feedback') };
+      agent = { tools: element('div', 'tools'), meta: element('div', 'meta'), feedback: element('span', 'feedback'), replies: quickReplyRow([]) };
       agent.meta.append(agent.feedback);
       agent.meta.hidden = true;
-      wrapper.append(agent.tools, agent.meta);
+      wrapper.append(agent.tools, agent.meta, agent.replies);
     }
     group.body.append(wrapper);
     rendered.set(id, { wrapper, bubble, time, agent });
@@ -771,7 +757,6 @@ export function initWebchat(
 
     const agent = entry.agent;
     if (agent) renderAgentParts(agent, message);
-    renderQuickReplies();
     scrollToEnd();
     persist();
   }
@@ -798,6 +783,8 @@ export function initWebchat(
       }
     }
     agent.meta.hidden = !canRate;
+    // Follow-ups stay under the reply that suggested them, once it is complete.
+    fillQuickReplies(agent.replies, message.status === 'complete' ? message.quickReplies ?? [] : []);
   }
 
   function persist(): void {
@@ -876,7 +863,7 @@ export function initWebchat(
     privacyAccepted = true;
     storageWrite(privacyKey(), new Date().toISOString());
     gate.hidden = true;
-    renderQuickReplies();
+    root.dataset.gated = 'false';
     input.focus();
   });
 
@@ -893,16 +880,12 @@ export function initWebchat(
   function showError(error: unknown): void {
     const text = visitorMessage(error, errorLines(), undefined, undefined, settings.language);
     const bubble = notice?.querySelector('.bubble');
-    // The quick-reply row sits last in the log; it is put back after.
-    quickBar.remove();
     if (notice?.isConnected && bubble && log.lastElementChild?.contains(notice) && notice.nextElementSibling === null) {
       bubble.textContent = text;
-      renderQuickReplies();
       scrollToEnd();
       return;
     }
     notice = appendBubble('assistant', text, `notice-${(noticeTurn += 1)}`, new Date().toISOString());
-    renderQuickReplies();
   }
 
   // Never before the Studio's settings have arrived: they say which transport
@@ -979,7 +962,6 @@ export function initWebchat(
     if (greetingGroup && !greetingGroup.node.isConnected) greetingGroup = undefined;
     notice = undefined;
     syncNewChatButton();
-    renderQuickReplies();
     if (isOpen) connect();
   }
 
@@ -1013,7 +995,6 @@ export function initWebchat(
   /** A typed message, or the label of a quick reply. */
   function sendText(text: string): void {
     if (!privacyAccepted) return;
-    quickBar.remove();
     if (options.previewError) {
       simulateOutage(text);
       return;
