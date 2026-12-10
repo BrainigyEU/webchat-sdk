@@ -11,6 +11,7 @@ import type {
   WebchatSettings,
   WebchatSettingsOverrides,
 } from './types.js';
+import type { QuickReply } from './protocol.js';
 import { WIDGET_CSS } from './widget-styles.js';
 
 export interface WebchatWidgetOptions extends Omit<WebchatClientOptions, 'autoConnect'> {
@@ -90,6 +91,9 @@ const CHAT_ICON = strokeIcon(LAUNCHER_ICONS.bubble!);
 /** The header's close button. An SVG, not a × character, so it sits centred and matches the new chat icon's weight. */
 const CLOSE_ICON = strokeIcon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>');
 
+/** On a link quick reply: it opens a page rather than sending a message. */
+const EXTERNAL_ICON = strokeIcon('<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>');
+
 /**
  * Glyphs for the header's "new chat" button; `settings.newChatIcon` names one.
  * The Chat Studio offers the same ids, and an id this build does not know falls
@@ -157,6 +161,7 @@ export function mergeSettings(base: WebchatSettings, ...patches: (WebchatSetting
       watermark: { ...result.watermark, ...(patch.watermark ?? {}) },
       privacy: { ...result.privacy, ...(patch.privacy ?? {}) },
       greetings: patch.greetings ?? result.greetings,
+      quickReplies: patch.quickReplies ?? result.quickReplies,
     };
   }
   return result;
@@ -367,6 +372,15 @@ export function initWebchat(
   log.setAttribute('role', 'log');
   log.setAttribute('aria-live', 'polite');
 
+  /**
+   * Quick-reply buttons for the greetings or the latest reply. They live in
+   * the log, always last, so they sit right under the bubble they belong to;
+   * detached while there are none.
+   */
+  const quickBar = element('div', 'quick-replies');
+  quickBar.setAttribute('role', 'group');
+  quickBar.setAttribute('aria-label', 'Suggested replies');
+
   const composer = element('form', 'composer');
   const input = element('input');
   input.type = 'text';
@@ -518,6 +532,7 @@ export function initWebchat(
 
     renderGreetings();
     for (const message of client.messages) renderMessage(message);
+    renderQuickReplies();
     scheduleTeaser();
   }
 
@@ -589,6 +604,49 @@ export function initWebchat(
       appendBubble('assistant', greeting, `greeting-${index}`, new Date().toISOString(), greetingGroup);
       greetingCount += 1;
     }
+  }
+
+  /**
+   * The buttons for where the conversation stands: the greetings' until the
+   * visitor has said anything, then those of the latest reply — and none while
+   * a reply streams, after a failure, or behind the privacy notice. A text
+   * button sends its label like a typed message; a link opens in a new tab.
+   */
+  function renderQuickReplies(): void {
+    const replies = currentQuickReplies();
+    quickBar.replaceChildren();
+    for (const reply of replies) {
+      if (reply.type === 'link') {
+        if (!/^https?:\/\//i.test(reply.url)) continue;
+        const link = element('a', 'quick-reply link', reply.label);
+        link.href = reply.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.insertAdjacentHTML('beforeend', EXTERNAL_ICON);
+        quickBar.append(link);
+      } else {
+        const button = element('button', 'quick-reply', reply.label);
+        button.type = 'button';
+        button.addEventListener('click', () => sendText(reply.label));
+        quickBar.append(button);
+      }
+    }
+    if (quickBar.childElementCount === 0) quickBar.remove();
+    else if (log.lastElementChild !== quickBar) {
+      log.append(quickBar);
+      scrollToEnd();
+    }
+  }
+
+  function currentQuickReplies(): QuickReply[] {
+    if (!privacyAccepted) return [];
+    // Read off the log, like the new-chat button: the outage preview draws messages the client never sees.
+    if (!log.querySelector('.msg[data-role="user"]')) return (settings.quickReplies ?? []).filter((reply) => reply.label.trim());
+    const last = client.messages.at(-1);
+    if (last?.role !== 'assistant' || last.status !== 'complete') return [];
+    // Not once something else (a connection notice) was said after it.
+    if ([...log.querySelectorAll('.msg')].at(-1) !== rendered.get(last.id)?.wrapper) return [];
+    return last.quickReplies ?? [];
   }
 
   let outageTurn = 0;
@@ -709,6 +767,7 @@ export function initWebchat(
       }
     }
     entry.meta.hidden = message.role === 'assistant' ? !canRate : settings.timestamps === 'hidden';
+    renderQuickReplies();
     scrollToEnd();
     persist();
   }
@@ -789,6 +848,7 @@ export function initWebchat(
     privacyAccepted = true;
     storageWrite(privacyKey(), new Date().toISOString());
     gate.hidden = true;
+    renderQuickReplies();
     input.focus();
   });
 
@@ -805,12 +865,16 @@ export function initWebchat(
   function showError(error: unknown): void {
     const text = visitorMessage(error, errorLines(), undefined, undefined, settings.language);
     const bubble = notice?.querySelector('.bubble');
+    // The quick-reply row sits last in the log; it is put back after.
+    quickBar.remove();
     if (notice?.isConnected && bubble && log.lastElementChild?.contains(notice) && notice.nextElementSibling === null) {
       bubble.textContent = text;
+      renderQuickReplies();
       scrollToEnd();
       return;
     }
     notice = appendBubble('assistant', text, `notice-${(noticeTurn += 1)}`, new Date().toISOString());
+    renderQuickReplies();
   }
 
   // Never before the Studio's settings have arrived: they say which transport
@@ -887,6 +951,7 @@ export function initWebchat(
     if (greetingGroup && !greetingGroup.node.isConnected) greetingGroup = undefined;
     notice = undefined;
     syncNewChatButton();
+    renderQuickReplies();
     if (isOpen) connect();
   }
 
@@ -914,6 +979,13 @@ export function initWebchat(
     const text = input.value.trim();
     if (text === '' || !privacyAccepted) return;
     input.value = '';
+    sendText(text);
+  }
+
+  /** A typed message, or the label of a quick reply. */
+  function sendText(text: string): void {
+    if (!privacyAccepted) return;
+    quickBar.remove();
     if (options.previewError) {
       simulateOutage(text);
       return;

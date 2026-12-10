@@ -14,6 +14,7 @@ export type {
   ChatErrorEvent,
   ChatStartedEvent,
   ChatToolEvent,
+  QuickReply,
   SessionReadyEvent,
   SseEventName,
 } from './protocol.js';

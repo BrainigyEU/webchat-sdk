@@ -1,4 +1,4 @@
-import type { SessionReadyEvent } from './protocol.js';
+import type { QuickReply, SessionReadyEvent } from './protocol.js';
 import type { WebchatError } from './errors.js';
 import type { WebchatErrorMessages } from './error-messages.js';
 
@@ -68,6 +68,12 @@ export interface WebchatSettings {
   sendButtonStyle: 'text' | 'icon';
   /** Rendered locally before the first message; never sent to the agent. */
   greetings: string[];
+  /**
+   * Buttons under the greetings, until the visitor sends a first message: a
+   * `text` one sends its label, a `link` one opens its URL in a new tab.
+   * Absent from agents older than it.
+   */
+  quickReplies?: QuickReply[];
   timestamps: 'hidden' | '12h' | '24h';
   /** Gate the composer behind a notice until accepted (remembered in localStorage). */
   privacy: { enabled: boolean; title: string; content: string; acceptLabel: string };
@@ -165,6 +171,8 @@ export interface WebchatMessage {
   usage?: { inputTokens?: number; outputTokens?: number };
   /** The visitor's rating of an assistant message, when feedback is enabled. */
   feedback?: 'up' | 'down' | null;
+  /** Follow-up buttons the agent suggested under this reply; shown while it is the latest message. */
+  quickReplies?: QuickReply[];
 }
 
 /** The values `transport` accepts; see WebchatClientOptions.transport. */

@@ -120,6 +120,7 @@ initWebchat({
 | `bubbleStyle` | `round` or `wide`. |
 | `colors` | `launcher`, `userBubble`, `assistantBubble`, `background`, `header`, `headerIcon`. Each value is a CSS color. |
 | `greetings` | A list of messages that show before the first question. |
+| `quickReplies` | Buttons that show under the greetings until the first question. `{ type: "text", label }` sends the label as a message. `{ type: "link", label, url }` opens the URL in a new tab. |
 | `teaser` | `{ enabled, text, delayMs }`. A message next to the button. It shows after `delayMs` milliseconds if the visitor did not open the chat. |
 | `disclaimer` | `{ enabled, text }`. A notice that the answers come from AI. |
 | `inputPlaceholder` | Text. |

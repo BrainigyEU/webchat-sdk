@@ -163,6 +163,15 @@ export const WIDGET_CSS = `
 }
 @media (prefers-reduced-motion: reduce) { .typing span { animation: none; } .launcher { transition: none; } .teaser { animation: none; } }
 
+.quick-replies { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; margin-top: -6px; }
+.quick-reply {
+  display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: 13px; line-height: 1.3; padding: 6px 12px;
+  border-radius: 999px; border: 1px solid var(--wc-accent); background: var(--wc-bg); color: var(--wc-accent);
+  cursor: pointer; text-decoration: none; max-width: 100%; text-align: left; overflow-wrap: anywhere;
+}
+.quick-reply:hover { background: var(--wc-accent); color: var(--wc-on-accent); }
+.quick-reply:focus-visible { outline: 2px solid var(--wc-accent); outline-offset: 2px; }
+.quick-reply svg { width: 12px; height: 12px; flex: none; }
 .composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--wc-line); background: var(--wc-bg); }
 .composer input {
   flex: 1; min-width: 0; padding: 10px 14px; font-size: 14px;
