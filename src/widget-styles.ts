@@ -102,9 +102,10 @@ export const WIDGET_CSS = `
 .group[data-role="assistant"] .group-body { align-items: flex-start; max-width: 100%; }
 .group-head { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--wc-muted); }
 .group-head .avatar { width: 26px; height: 26px; font-size: 11px; }
-.group[data-role="user"] .group-head { display: none; }
 .root[data-avatars="false"] .group-head .avatar { display: none; }
 .root[data-timestamps="hidden"] .time { display: none; }
+/* The visitor's head holds only the time, so it goes away with the time. */
+.root[data-timestamps="hidden"] .group[data-role="user"] .group-head { display: none; }
 .root[data-avatars="false"][data-timestamps="hidden"] .group-head { display: none; }
 .group-body { display: flex; flex-direction: column; gap: 6px; }
 .group[data-role="user"] .group-body { align-items: flex-end; }
@@ -135,7 +136,6 @@ export const WIDGET_CSS = `
 .bubble.md pre { margin: 0 0 8px; padding: 10px 12px; border-radius: 8px; background: rgba(0, 0, 0, 0.06); overflow-x: auto; }
 .bubble.md pre code { background: none; padding: 0; white-space: pre; }
 .meta { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--wc-muted); padding: 0 4px; min-height: 16px; }
-.msg[data-role="user"] .meta { justify-content: flex-end; }
 
 .tools { display: flex; flex-wrap: wrap; gap: 6px; }
 .tool { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--wc-line); color: var(--wc-muted); }

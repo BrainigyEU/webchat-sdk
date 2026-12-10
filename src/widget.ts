@@ -486,7 +486,9 @@ export function initWebchat(
   let restoredSessionId: string | undefined = clientOptions.sessionId;
   const client = new WebchatClient({ ...clientOptions, userId, sessionId: restoredSessionId });
 
-  const rendered = new Map<string, { wrapper: HTMLElement; bubble: HTMLElement; tools: HTMLElement; meta: HTMLElement; feedback: HTMLElement; time: HTMLElement }>();
+  /** Agent messages also carry tool labels and a meta row (rating); visitor messages are only a bubble. */
+  interface AgentParts { tools: HTMLElement; meta: HTMLElement; feedback: HTMLElement }
+  const rendered = new Map<string, { wrapper: HTMLElement; bubble: HTMLElement; time: HTMLElement; agent?: AgentParts }>();
   /** Consecutive messages from one side share a block: one avatar and time, many bubbles. */
   interface MessageGroup { role: 'user' | 'assistant'; node: HTMLElement; body: HTMLElement; time: HTMLElement }
   let openGroup: MessageGroup | undefined;
@@ -690,15 +692,18 @@ export function initWebchat(
     }, 900);
   }
 
-  /** A block of messages: avatar and time on top, bubbles stacked underneath. */
+  /** A block of messages: head on top (agent: avatar and time; visitor: time only), bubbles stacked underneath. */
   function createGroup(role: 'user' | 'assistant', createdAt: string, where: 'append' | 'prepend' = 'append'): MessageGroup {
     const node = element('div', 'group');
     node.dataset.role = role;
     const head = element('div', 'group-head');
-    const avatar = element('div', 'avatar');
-    renderAvatar(avatar, settings.avatarUrl);
     const time = element('span', 'time', formatTime(createdAt, settings.timestamps));
-    head.append(avatar, time);
+    if (role === 'assistant') {
+      const avatar = element('div', 'avatar');
+      renderAvatar(avatar, settings.avatarUrl);
+      head.append(avatar);
+    }
+    head.append(time);
     const body = element('div', 'group-body');
     node.append(head, body);
     if (where === 'prepend') log.prepend(node);
@@ -716,17 +721,18 @@ export function initWebchat(
     const wrapper = element('div', 'msg');
     wrapper.dataset.role = role;
     const bubble = element('div', 'bubble', text);
-    const tools = element('div', 'tools');
-    const meta = element('div', 'meta');
-    const feedback = element('span', 'feedback');
-    // The assistant's time belongs to the block; only its first message writes it.
-    const time = role === 'assistant' ? (lead ? group.time : element('span', 'time')) : element('span', 'time', formatTime(createdAt, settings.timestamps));
-    if (role === 'user') meta.append(time);
-    meta.append(feedback);
-    wrapper.append(bubble, tools, meta);
-    meta.hidden = role === 'assistant' || settings.timestamps === 'hidden';
+    wrapper.append(bubble);
+    // The time belongs to the block; only its first message writes it.
+    const time = lead ? group.time : element('span', 'time');
+    let agent: AgentParts | undefined;
+    if (role === 'assistant') {
+      agent = { tools: element('div', 'tools'), meta: element('div', 'meta'), feedback: element('span', 'feedback') };
+      agent.meta.append(agent.feedback);
+      agent.meta.hidden = true;
+      wrapper.append(agent.tools, agent.meta);
+    }
     group.body.append(wrapper);
-    rendered.set(id, { wrapper, bubble, tools, meta, feedback, time });
+    rendered.set(id, { wrapper, bubble, time, agent });
     if (role === 'user') syncNewChatButton();
     scrollToEnd();
     return wrapper;
@@ -763,14 +769,21 @@ export function initWebchat(
       entry.bubble.textContent = failure ?? message.text;
     }
 
-    entry.tools.replaceChildren(
-      ...(settings.showTools
-        ? [...new Set(message.tools.map((tool) => tool.label))].map((label) => element('span', 'tool', label))
-        : []),
-    );
+    const agent = entry.agent;
+    if (agent) renderAgentParts(agent, message);
+    renderQuickReplies();
+    scrollToEnd();
+    persist();
+  }
 
-    const canRate = settings.feedbackEnabled && message.role === 'assistant' && message.status === 'complete';
-    entry.feedback.replaceChildren();
+  /** Tool labels and rating buttons under an agent message; an empty row is hidden so it adds no gap. */
+  function renderAgentParts(agent: AgentParts, message: WebchatMessage): void {
+    const labels = settings.showTools ? [...new Set(message.tools.map((tool) => tool.label))] : [];
+    agent.tools.replaceChildren(...labels.map((label) => element('span', 'tool', label)));
+    agent.tools.hidden = labels.length === 0;
+
+    const canRate = settings.feedbackEnabled && message.status === 'complete';
+    agent.feedback.replaceChildren();
     if (canRate) {
       for (const rating of ['up', 'down'] as const) {
         const button = element('button');
@@ -781,13 +794,10 @@ export function initWebchat(
         button.addEventListener('click', () => {
           client.feedback(message.id, message.feedback === rating ? null : rating);
         });
-        entry.feedback.append(button);
+        agent.feedback.append(button);
       }
     }
-    entry.meta.hidden = message.role === 'assistant' ? !canRate : settings.timestamps === 'hidden';
-    renderQuickReplies();
-    scrollToEnd();
-    persist();
+    agent.meta.hidden = !canRate;
   }
 
   function persist(): void {
