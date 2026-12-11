@@ -108,6 +108,13 @@ export interface WebchatSettings {
   /** Not drawn since 0.20.0, which moved the button into the menu; kept so older settings still type-check. */
   newChatIcon: string;
   feedbackEnabled: boolean;
+  /**
+   * How the thumbs look: `ghost` (outline, a tinted square when chosen),
+   * `solid` (filled glyphs, the chosen one in the accent), `round` (outlined
+   * circles, the chosen one filled with the accent) or `pill` (one segmented
+   * pill). Absent from older agents; unknown = `ghost`.
+   */
+  feedbackStyle?: 'ghost' | 'solid' | 'round' | 'pill';
   position: 'bottom-right' | 'bottom-left';
 }
 

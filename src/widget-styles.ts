@@ -45,6 +45,7 @@ export const WIDGET_CSS = `
   --wc-dot: #a9a3c9;
   --wc-danger: #c42b36;
   --wc-scrim: rgba(20, 18, 40, .3);
+  --wc-gate: rgba(251, 250, 255, .58);
   --wc-radius: 28px;
   --wc-shadow: 0 1px 2px rgba(30, 20, 80, .06), 0 24px 60px rgba(30, 20, 80, .18);
   /* The heights of the header and the composer, measured by widget.ts. */
@@ -131,7 +132,8 @@ export const WIDGET_CSS = `
 /* Short conversations sit at the bottom, next to the composer. */
 .stack { margin-top: auto; display: flex; flex-direction: column; gap: 14px; }
 .thread { display: flex; flex-direction: column; gap: 14px; }
-.disclaimer { margin: 0; text-align: center; font-size: 11.5px; line-height: 1.4; color: var(--wc-muted); padding: 0 8px; }
+/* The AI notice: the header's last line, across all three columns, in a lighter shade of the header's text. */
+.disclaimer { grid-column: 1 / -1; margin: -4px 0 0; padding: 0 8px 9px; text-align: center; font-size: 11.5px; line-height: 1.4; color: inherit; opacity: .66; }
 
 /* A block of consecutive messages. Agent: avatar beside, time above the bubbles. Visitor: time above. */
 .group { display: flex; gap: 8px; align-items: flex-start; max-width: 100%; }
@@ -179,12 +181,35 @@ export const WIDGET_CSS = `
 .tools { display: flex; flex-wrap: wrap; gap: 6px; }
 .tool { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--wc-line); color: var(--wc-muted); }
 
-.feedback { display: inline-flex; gap: 2px; }
+/* Thumbs, in four styles (root data-feedback). ghost: outline, a tinted square when chosen. */
+.feedback { display: inline-flex; align-items: center; gap: 2px; }
 .feedback button { width: 44px; height: 36px; border: 0; border-radius: 12px; background: transparent; color: var(--wc-muted); cursor: pointer; display: grid; place-items: center; padding: 0; }
 .feedback button svg { width: 17px; height: 17px; }
 .feedback button:hover { background: var(--wc-hover); }
 .feedback button[aria-pressed="true"] { background: var(--wc-vote-bg); color: var(--wc-vote-fg); }
 .feedback button[aria-pressed="true"] svg { fill: currentColor; }
+.feedback-sep { display: none; }
+/* solid: filled glyphs, no background; the chosen one in the accent, the other fades. */
+.root[data-feedback="solid"] .feedback button { color: var(--wc-thumb-idle); }
+.root[data-feedback="solid"] .feedback button svg { width: 18px; height: 18px; fill: currentColor; stroke-width: 1.2; }
+.root[data-feedback="solid"] .feedback button:hover { background: transparent; color: var(--wc-muted); }
+.root[data-feedback="solid"] .feedback[data-voted="true"] button { color: var(--wc-thumb-off); }
+.root[data-feedback="solid"] .feedback button[aria-pressed="true"] { background: transparent; color: var(--wc-accent); }
+/* round: outlined circles; the chosen one filled with the accent. */
+.root[data-feedback="round"] .meta { margin-left: 0; margin-top: 2px; }
+.root[data-feedback="round"] .feedback { gap: 8px; }
+.root[data-feedback="round"] .feedback button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--wc-input-line); background: var(--wc-surface); }
+.root[data-feedback="round"] .feedback button svg { width: 16px; height: 16px; stroke-width: 2; }
+.root[data-feedback="round"] .feedback button:hover { border-color: var(--wc-accent); }
+.root[data-feedback="round"] .feedback button[aria-pressed="true"] { background: var(--wc-accent); border-color: var(--wc-accent); color: var(--wc-on-accent); }
+/* pill: both thumbs in one outlined pill, split by a line. */
+.root[data-feedback="pill"] .meta { margin-left: 0; margin-top: 2px; }
+.root[data-feedback="pill"] .feedback { gap: 0; border: 1px solid var(--wc-input-line); border-radius: 999px; background: var(--wc-surface); overflow: hidden; align-items: stretch; }
+.root[data-feedback="pill"] .feedback[data-voted="true"] { border-color: var(--wc-chip-line); }
+.root[data-feedback="pill"] .feedback button { width: 48px; height: 34px; border-radius: 0; }
+.root[data-feedback="pill"] .feedback button svg { width: 16px; height: 16px; stroke-width: 2; }
+.root[data-feedback="pill"] .feedback-sep { display: block; width: 1px; background: var(--wc-input-line); }
+.root[data-feedback="pill"] .feedback[data-voted="true"] .feedback-sep { background: var(--wc-chip-line); }
 
 .typing { display: inline-flex; gap: 5px; vertical-align: middle; }
 .typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--wc-dot); animation: wc-bounce 1.2s infinite ease-in-out; }
@@ -193,7 +218,6 @@ export const WIDGET_CSS = `
 @keyframes wc-bounce { 0%, 80%, 100% { opacity: .35; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 
 .quick-replies { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 4px; max-width: 100%; }
-.root[data-gated="true"] .quick-replies { display: none; }
 .quick-reply {
   display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13.5px; font-weight: 500; line-height: 1.3;
   min-height: 40px; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--wc-chip-line);
@@ -274,8 +298,14 @@ export const WIDGET_CSS = `
 .delete-all:hover:not(:disabled) { background: var(--wc-hover); }
 .delete-all:disabled { opacity: .45; cursor: default; }
 
-.gate { position: absolute; inset: 0; z-index: 5; background: var(--wc-bg); display: flex; flex-direction: column; justify-content: flex-end; padding: 20px; gap: 12px; }
-.gate .gate-card { background: var(--wc-assistant-bg); color: var(--wc-assistant-fg); border: 1px solid var(--wc-assistant-line); border-radius: 20px; padding: 16px; font-size: 13.5px; line-height: 1.55; max-height: 60%; overflow: auto; }
+/* The privacy notice: a blurred, see-through layer over the whole chat, so the
+   header, the greetings and their buttons show faintly behind the card. */
+.gate {
+  position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end; padding: 20px; gap: 12px;
+  background: var(--wc-gate);
+  -webkit-backdrop-filter: blur(7px) saturate(120%); backdrop-filter: blur(7px) saturate(120%);
+}
+.gate .gate-card { background: var(--wc-surface); color: var(--wc-fg); border: 1px solid var(--wc-line); border-radius: 20px; padding: 16px; font-size: 13.5px; line-height: 1.55; max-height: 60%; overflow: auto; box-shadow: 0 12px 40px rgba(30, 20, 80, .14); }
 .gate h3 { margin: 0 0 8px; font-size: 15px; }
 .gate p { margin: 0; white-space: pre-wrap; }
 .gate button { border: 0; border-radius: 16px; height: 52px; cursor: pointer; background: var(--wc-accent); color: var(--wc-on-accent); font-size: 15px; font-weight: 600; }

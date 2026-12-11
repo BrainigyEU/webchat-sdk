@@ -111,11 +111,12 @@ const MENU_ICON = strokeIcon('<path d="M4 7h16"/><path d="M4 12h16"/><path d="M4
 const PLUS_ICON = strokeIcon('<path d="M12 5v14"/><path d="M5 12h14"/>');
 const TRASH_ICON = strokeIcon('<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13h10l1-13"/>');
 const TRASH_ALL_ICON = strokeIcon('<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13h10l1-13"/><path d="M10 11v6"/><path d="M14 11v6"/>');
-/** Outline thumbs; a chosen one is filled by CSS (fill: currentColor). */
-const THUMB_UP =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v11H3V10h4zM7 10l4-8a3 3 0 0 1 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.1 21H7"/></svg>';
-const THUMB_DOWN =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M17 14V3h4v11h-4zM17 14l-4 8a3 3 0 0 1-3-3v-4H4.5a2 2 0 0 1-2-2.3l1.4-8A2 2 0 0 1 5.9 3H17"/></svg>';
+/** Outline thumbs; CSS fills them (fill: currentColor) where the thumbs style says so. */
+const THUMB_PATH = '<path d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>';
+const THUMB_UP = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${THUMB_PATH}</svg>`;
+const THUMB_DOWN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(180 12 12)">${THUMB_PATH}</g></svg>`;
+/** The four looks of the thumbs; see `feedbackStyle`. */
+const FEEDBACK_STYLES = ['ghost', 'solid', 'round', 'pill'];
 /** How far a history row slides to show its delete button. */
 const SWIPE_PX = 88;
 
@@ -148,6 +149,7 @@ export const DEFAULT_SETTINGS: WebchatSettings = {
   newChatButtonText: 'Start a new chat',
   newChatIcon: 'bubble-plus',
   feedbackEnabled: true,
+  feedbackStyle: 'ghost',
   position: 'bottom-right',
 };
 
@@ -263,8 +265,12 @@ function panelColors(colors: WebchatSettings['colors']): Record<string, string> 
     '--wc-row-active': mix(accent, surface, 0.09),
     '--wc-hover': alpha(accent, 0.14),
     '--wc-dot': mix(muted, bg, 0.6),
+    // The solid thumbs: before a vote, and the one not chosen after it.
+    '--wc-thumb-idle': mix(muted, bg, 0.5),
+    '--wc-thumb-off': mix(muted, bg, 0.22),
     '--wc-danger': dark ? '#ff8a93' : '#c42b36',
     '--wc-scrim': dark ? 'rgba(0, 0, 0, .45)' : 'rgba(20, 18, 40, .3)',
+    '--wc-gate': alpha(bg, 0.58),
   };
 }
 
@@ -502,18 +508,18 @@ export function initWebchat(
   const closeButton = iconButton(CLOSE_ICON);
   const closeSlot = element('div', 'slot');
   closeSlot.append(closeButton);
-  header.append(menuSlot, identity, closeSlot);
+  // The AI notice is the header's last line, so it stays in view while the messages scroll.
+  const disclaimer = element('p', 'disclaimer');
+  header.append(menuSlot, identity, closeSlot, disclaimer);
   if (inline) closeButton.hidden = true;
 
-  // The conversation scrolls under the header and the composer: the disclaimer
-  // first, then the message blocks in `thread`.
+  // The conversation scrolls under the header and the composer; the message blocks live in `thread`.
   const log = element('div', 'log');
   log.setAttribute('role', 'log');
   log.setAttribute('aria-live', 'polite');
   const stack = element('div', 'stack');
-  const disclaimer = element('p', 'disclaimer');
   const thread = element('div', 'thread');
-  stack.append(disclaimer, thread);
+  stack.append(thread);
   log.append(stack);
 
   const dock = element('div', 'dock glass');
@@ -667,6 +673,7 @@ export function initWebchat(
     root.dataset.bubbles = settings.bubbleStyle;
     root.dataset.avatars = String(settings.showAvatarOnMessages);
     root.dataset.timestamps = settings.timestamps;
+    root.dataset.feedback = FEEDBACK_STYLES.includes(settings.feedbackStyle ?? '') ? settings.feedbackStyle! : 'ghost';
     // An image avatar sits on no circle unless a header icon colour was chosen.
     root.dataset.headerIcon = colors.headerIcon ? 'set' : 'auto';
     for (const [name, value] of Object.entries(panelColors(colors))) root.style.setProperty(name, value);
@@ -712,6 +719,7 @@ export function initWebchat(
     privacyAccepted = !settings.privacy.enabled || Boolean(storageRead<string>(privacyKey()));
     gate.hidden = privacyAccepted;
     root.dataset.gated = String(!privacyAccepted);
+    syncGate();
 
     teaserText.textContent = settings.teaser.text;
     renderLauncher();
@@ -952,8 +960,12 @@ export function initWebchat(
 
     const canRate = settings.feedbackEnabled && message.status === 'complete';
     agent.feedback.replaceChildren();
+    // Set once a rating was given: the solid style dims the other thumb, the pill tints its outline.
+    agent.feedback.dataset.voted = String(Boolean(message.feedback));
     if (canRate) {
       for (const rating of ['up', 'down'] as const) {
+        // The pill's divider; CSS shows it only in that style.
+        if (rating === 'down') agent.feedback.append(element('span', 'feedback-sep'));
         const button = element('button');
         button.type = 'button';
         button.innerHTML = rating === 'up' ? THUMB_UP : THUMB_DOWN;
@@ -1242,11 +1254,21 @@ export function initWebchat(
   });
 
   // ── privacy gate ───────────────────────────────────────────────────────────
+  /** While the notice shows, the chat behind it is only a picture: no focus, no clicks, nothing read aloud. */
+  function syncGate(): void {
+    for (const part of [log, header, dock]) {
+      part.toggleAttribute('inert', !privacyAccepted);
+      if (privacyAccepted) part.removeAttribute('aria-hidden');
+      else part.setAttribute('aria-hidden', 'true');
+    }
+  }
+
   gateAccept.addEventListener('click', () => {
     privacyAccepted = true;
     storageWrite(privacyKey(), new Date().toISOString());
     gate.hidden = true;
     root.dataset.gated = 'false';
+    syncGate();
     input.focus();
   });
 
