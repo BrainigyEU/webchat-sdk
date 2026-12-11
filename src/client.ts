@@ -218,6 +218,18 @@ export class WebchatClient extends Emitter<WebchatEvents> {
     this.options.sessionId = undefined;
   }
 
+  /**
+   * Goes back to an earlier session: like `newSession`, then the next
+   * `connect()` asks for `sessionId` (the agent reloads its stored turns) and
+   * the transcript starts from `messages`, the copy the caller kept.
+   */
+  resume(sessionId: string, messages: Omit<WebchatMessage, 'tools' | 'usage'>[]): void {
+    this.newSession();
+    this.knownSessionId = sessionId;
+    this.options.sessionId = sessionId;
+    this.restore(messages);
+  }
+
   /** Rates an assistant message; `null` clears the rating. */
   feedback(messageId: string, rating: 'up' | 'down' | null): void {
     const message = this.find(messageId);

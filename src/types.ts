@@ -44,7 +44,26 @@ export interface WebchatSettings {
   bubbleStyle: 'round' | 'wide';
   /** Pop-up next to the launcher when the chat was not started after `delayMs`. */
   teaser: { enabled: boolean; text: string; delayMs: number };
-  colors: { launcher: string; userBubble: string; assistantBubble: string; background: string; header: string; headerIcon: string };
+  /**
+   * The panel's colours. Text colours are not set here: each one is black or
+   * white, whichever reads on the colour behind it. `launcher` is the accent:
+   * the launcher, the send button, the "new chat" button and a chosen rating.
+   */
+  colors: {
+    launcher: string;
+    userBubble: string;
+    assistantBubble: string;
+    background: string;
+    header: string;
+    /** Circle behind the header avatar; empty = the same as `launcher`. */
+    headerIcon: string;
+    /** Outline of the agent's bubbles; empty = a faint line drawn from the bubble and text colours. Absent from older agents. */
+    assistantBorder?: string;
+    /** Quick reply buttons (text and outline; the fill is a tint of it); empty = a deeper shade of `launcher`. Absent from older agents. */
+    quickReply?: string;
+    /** The message box; empty = white on a light panel, a lighter shade of `background` on a dark one. Absent from older agents. */
+    input?: string;
+  };
   disclaimer: { enabled: boolean; text: string };
   /**
    * The line under the composer. `html` may hold links (`<a href>`, http(s) or
@@ -64,7 +83,7 @@ export interface WebchatSettings {
   inputPlaceholder: string;
   /** Label on the send button, or its tooltip/screen-reader name when it shows the icon. */
   sendButtonText: string;
-  /** Render the send button as its text, or as a paper-plane icon. */
+  /** Render the send button as its text, or as an arrow icon. */
   sendButtonStyle: 'text' | 'icon';
   /** Rendered locally before the first message; never sent to the agent. */
   greetings: string[];
@@ -84,9 +103,9 @@ export interface WebchatSettings {
    */
   persistConversation: boolean;
   showNewChatButton: boolean;
-  /** The header's "new chat" button is an icon; this is its tooltip and accessible name. Blank falls back to "Start a new chat". */
+  /** The label of the menu's "new chat" button. Blank falls back to "Start a new chat". */
   newChatButtonText: string;
-  /** Which glyph that button wears ('bubble-plus', 'square-plus', 'compose', 'restart'); unknown falls back to 'bubble-plus'. */
+  /** Not drawn since 0.20.0, which moved the button into the menu; kept so older settings still type-check. */
   newChatIcon: string;
   feedbackEnabled: boolean;
   position: 'bottom-right' | 'bottom-left';
