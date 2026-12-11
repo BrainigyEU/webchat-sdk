@@ -246,7 +246,7 @@ function panelColors(colors: WebchatSettings['colors']): Record<string, string> 
     '--wc-header-icon-bg': headerIcon,
     '--wc-header-icon-fg': contrastColor(headerIcon),
     '--wc-dock-glass': alpha(bg, 0.8),
-    '--wc-drawer-bg': alpha(surface, 0.94),
+    '--wc-drawer-bg': alpha(surface, 0.97),
     '--wc-user-bg': colors.userBubble,
     '--wc-user-fg': contrastColor(colors.userBubble),
     '--wc-assistant-bg': assistant,
@@ -1200,7 +1200,8 @@ export function initWebchat(
     renderHistory();
     root.dataset.menu = 'open';
     menuButton.setAttribute('aria-expanded', 'true');
-    (newSessionButton.hidden ? drawerClose : newSessionButton).focus();
+    // preventScroll: the drawer is still sliding in, and a focus that scrolls would jump it into place.
+    (newSessionButton.hidden ? drawerClose : newSessionButton).focus({ preventScroll: true });
   }
 
   function closeMenu(): void {
@@ -1208,7 +1209,7 @@ export function initWebchat(
     root.dataset.menu = 'closed';
     menuButton.setAttribute('aria-expanded', 'false');
     setSwiped(undefined);
-    if (shadow.activeElement && drawer.contains(shadow.activeElement)) menuButton.focus();
+    if (shadow.activeElement && drawer.contains(shadow.activeElement)) menuButton.focus({ preventScroll: true });
   }
 
   client.on('message', renderMessage);

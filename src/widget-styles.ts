@@ -26,7 +26,7 @@ export const WIDGET_CSS = `
   --wc-header-icon-bg: #6b5ce0;
   --wc-header-icon-fg: #ffffff;
   --wc-dock-glass: rgba(251, 250, 255, .8);
-  --wc-drawer-bg: rgba(255, 255, 255, .94);
+  --wc-drawer-bg: rgba(255, 255, 255, .97);
   --wc-user-bg: #6b5ce0;
   --wc-user-fg: #ffffff;
   --wc-assistant-bg: #ffffff;
@@ -95,7 +95,11 @@ export const WIDGET_CSS = `
   width: min(400px, calc(100vw - 32px)); height: min(640px, calc(100vh - 120px));
   background: var(--wc-bg); color: var(--wc-fg);
   border-radius: var(--wc-radius);
-  box-shadow: var(--wc-shadow); overflow: hidden; position: relative;
+  box-shadow: var(--wc-shadow); position: relative;
+  /* clip, not just hidden: a hidden box can still be scrolled by focus(), and
+     focusing a button in the closed (off to the right) menu would slide the
+     whole panel sideways. hidden stays for browsers without clip. */
+  overflow: hidden; overflow: clip;
 }
 .root[data-inline="true"] .panel { width: 100%; height: 100%; box-shadow: none; border-radius: 0; }
 
@@ -224,8 +228,9 @@ export const WIDGET_CSS = `
   padding: 18px 16px 14px; display: flex; flex-direction: column; gap: 14px;
   background: var(--wc-drawer-bg); color: var(--wc-fg); border-radius: 28px 0 0 28px;
   box-shadow: -16px 0 48px rgba(10, 8, 30, .22);
-  -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
-  transform: translateX(110%); visibility: hidden;
+  /* No backdrop blur: re-blurring what is behind it on every frame of the
+     slide makes it stutter, and the drawer is nearly opaque anyway. */
+  transform: translateX(110%); visibility: hidden; will-change: transform;
   transition: transform .42s cubic-bezier(.32, .72, 0, 1), visibility 0s linear .42s;
 }
 .root[data-menu="open"] .scrim { opacity: 1; pointer-events: auto; }
