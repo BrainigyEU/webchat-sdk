@@ -120,6 +120,13 @@ const FEEDBACK_STYLES = ['ghost', 'solid', 'round', 'pill'];
 /** How far a history row slides to show its delete button. */
 const SWIPE_PX = 88;
 
+/** The open panel's size when the settings give none, and the sizes it may take. */
+export const PANEL_SIZE = { width: 420, height: 720, minWidth: 320, maxWidth: 640, minHeight: 480, maxHeight: 960 } as const;
+
+function panelSize(value: number | undefined, fallback: number, min: number, max: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.min(max, Math.max(min, value))) : fallback;
+}
+
 export const DEFAULT_SETTINGS: WebchatSettings = {
   language: '',
   agentName: 'Chat',
@@ -150,6 +157,8 @@ export const DEFAULT_SETTINGS: WebchatSettings = {
   newChatIcon: 'bubble-plus',
   feedbackEnabled: true,
   feedbackStyle: 'ghost',
+  panelWidth: PANEL_SIZE.width,
+  panelHeight: PANEL_SIZE.height,
   position: 'bottom-right',
 };
 
@@ -677,6 +686,8 @@ export function initWebchat(
     // An image avatar sits on no circle unless a header icon colour was chosen.
     root.dataset.headerIcon = colors.headerIcon ? 'set' : 'auto';
     for (const [name, value] of Object.entries(panelColors(colors))) root.style.setProperty(name, value);
+    root.style.setProperty('--wc-panel-w', `${panelSize(settings.panelWidth, PANEL_SIZE.width, PANEL_SIZE.minWidth, PANEL_SIZE.maxWidth)}px`);
+    root.style.setProperty('--wc-panel-h', `${panelSize(settings.panelHeight, PANEL_SIZE.height, PANEL_SIZE.minHeight, PANEL_SIZE.maxHeight)}px`);
 
     strings = uiStrings(settings.language);
     panel.setAttribute('aria-label', settings.agentName);

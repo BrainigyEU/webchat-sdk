@@ -66,7 +66,7 @@ export const WIDGET_CSS = `
 /* Floating inside an element (the container option): its corner, its size. */
 .root[data-contained="true"] { position: absolute; z-index: 1; top: 16px; bottom: 16px; left: 16px; right: 16px; justify-content: flex-end; pointer-events: none; }
 .root[data-contained="true"][data-ready="true"] > * { pointer-events: auto; }
-.root[data-contained="true"] .panel { width: min(400px, 100%); height: auto; flex: 0 1 640px; min-height: 0; }
+.root[data-contained="true"] .panel { width: min(var(--wc-panel-w, 420px), 100%); height: auto; flex: 0 1 var(--wc-panel-h, 720px); min-height: 0; }
 .root[data-contained="true"] .launcher { flex: none; }
 
 .launcher {
@@ -93,7 +93,7 @@ export const WIDGET_CSS = `
 
 /* The panel is one layer: the conversation scrolls under a see-through header and composer. */
 .panel {
-  width: min(400px, calc(100vw - 32px)); height: min(640px, calc(100vh - 120px));
+  width: min(var(--wc-panel-w, 420px), calc(100vw - 32px)); height: min(var(--wc-panel-h, 720px), calc(100vh - 120px));
   background: var(--wc-bg); color: var(--wc-fg);
   border-radius: var(--wc-radius);
   box-shadow: var(--wc-shadow); position: relative;
@@ -104,7 +104,7 @@ export const WIDGET_CSS = `
 }
 .root[data-inline="true"] .panel { width: 100%; height: 100%; box-shadow: none; border-radius: 0; }
 
-.glass { -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%); }
+.glass { -webkit-backdrop-filter: blur(5px) saturate(180%); backdrop-filter: blur(5px) saturate(180%); }
 
 .header {
   position: absolute; top: 0; left: 0; right: 0; z-index: 2; min-height: 76px; padding: 0 14px;
@@ -217,12 +217,13 @@ export const WIDGET_CSS = `
 .typing span:nth-child(3) { animation-delay: .3s; }
 @keyframes wc-bounce { 0%, 80%, 100% { opacity: .35; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 
-.quick-replies { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 4px; max-width: 100%; }
+/* Side by side, onto the next line when the row is full: a chip never shrinks below its words, and only one longer than the row wraps its text. */
+.quick-replies { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-top: 4px; max-width: 100%; }
 .quick-reply {
   display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13.5px; font-weight: 500; line-height: 1.3;
   min-height: 40px; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--wc-chip-line);
   background: var(--wc-chip-bg); color: var(--wc-chip); cursor: pointer; text-decoration: none;
-  max-width: 100%; text-align: left; overflow-wrap: anywhere;
+  flex: 0 1 auto; min-width: 0; max-width: 100%; text-align: left; overflow-wrap: anywhere;
 }
 .quick-reply:hover { border-color: var(--wc-chip); }
 .quick-reply svg { width: 13px; height: 13px; flex: none; }

@@ -115,6 +115,13 @@ export interface WebchatSettings {
    * pill). Absent from older agents; unknown = `ghost`.
    */
   feedbackStyle?: 'ghost' | 'solid' | 'round' | 'pill';
+  /**
+   * The open panel's width and height in CSS pixels, kept inside the window
+   * (and inside the `container`). Absent from older agents: 420 × 720.
+   * Phones always get the whole screen; `target` (inline) fills its element.
+   */
+  panelWidth?: number;
+  panelHeight?: number;
   position: 'bottom-right' | 'bottom-left';
 }
 
