@@ -13,6 +13,7 @@ import type {
 } from './types.js';
 import type { QuickReply } from './protocol.js';
 import { WIDGET_CSS } from './widget-styles.js';
+import { scopeCustomCss } from './custom-css.js';
 import { uiStrings, type UiStrings } from './ui-strings.js';
 
 export interface WebchatWidgetOptions extends Omit<WebchatClientOptions, 'autoConnect'> {
@@ -476,9 +477,15 @@ export function initWebchat(
 
   const style = element('style');
   style.textContent = WIDGET_CSS;
-  shadow.append(style);
+  // The project's own CSS comes after the widget's, so it wins at the same specificity.
+  const customStyle = element('style');
+  customStyle.dataset.custom = '';
+  shadow.append(style, customStyle);
+  let customCssSource = '';
 
   const root = element('div', 'root');
+  // The selector a project's custom CSS is scoped to (CUSTOM_CSS_SCOPE).
+  root.dataset.webchat = '';
   root.dataset.inline = String(inline);
   root.dataset.contained = String(Boolean(container));
   root.dataset.open = String(isOpen);
@@ -517,9 +524,7 @@ export function initWebchat(
   const closeButton = iconButton(CLOSE_ICON);
   const closeSlot = element('div', 'slot');
   closeSlot.append(closeButton);
-  // The AI notice is the header's last line, so it stays in view while the messages scroll.
-  const disclaimer = element('p', 'disclaimer');
-  header.append(menuSlot, identity, closeSlot, disclaimer);
+  header.append(menuSlot, identity, closeSlot);
   if (inline) closeButton.hidden = true;
 
   // The conversation scrolls under the header and the composer; the message blocks live in `thread`.
@@ -529,7 +534,9 @@ export function initWebchat(
   const stack = element('div', 'stack');
   const thread = element('div', 'thread');
   stack.append(thread);
-  log.append(stack);
+  // The AI notice: in the chat window, right under the header, above the messages (it scrolls with them).
+  const disclaimer = element('p', 'disclaimer');
+  log.append(disclaimer, stack);
 
   const dock = element('div', 'dock glass');
   const composer = element('form', 'composer');
@@ -676,6 +683,18 @@ export function initWebchat(
   let teaserTimer: ReturnType<typeof setTimeout> | undefined;
 
   // ── settings → DOM ─────────────────────────────────────────────────────────
+  /** Scopes the project's CSS to the widget and puts it in; CSS it cannot read is left out. */
+  function applyCustomCss(source: string): void {
+    if (source === customCssSource) return;
+    customCssSource = source;
+    try {
+      customStyle.textContent = source.trim() ? scopeCustomCss(source) : '';
+    } catch (err) {
+      customStyle.textContent = '';
+      console.warn(`[webchat] The custom CSS was left out. ${(err as Error).message}`);
+    }
+  }
+
   function applySettings(): void {
     const { colors } = settings;
     root.dataset.position = inline ? 'bottom-right' : settings.position;
@@ -688,6 +707,7 @@ export function initWebchat(
     for (const [name, value] of Object.entries(panelColors(colors))) root.style.setProperty(name, value);
     root.style.setProperty('--wc-panel-w', `${panelSize(settings.panelWidth, PANEL_SIZE.width, PANEL_SIZE.minWidth, PANEL_SIZE.maxWidth)}px`);
     root.style.setProperty('--wc-panel-h', `${panelSize(settings.panelHeight, PANEL_SIZE.height, PANEL_SIZE.minHeight, PANEL_SIZE.maxHeight)}px`);
+    applyCustomCss(settings.customCss ?? '');
 
     strings = uiStrings(settings.language);
     panel.setAttribute('aria-label', settings.agentName);
@@ -977,7 +997,8 @@ export function initWebchat(
       for (const rating of ['up', 'down'] as const) {
         // The pill's divider; CSS shows it only in that style.
         if (rating === 'down') agent.feedback.append(element('span', 'feedback-sep'));
-        const button = element('button');
+        // `.thumb-up` / `.thumb-down`: documented selectors for custom CSS.
+        const button = element('button', `thumb thumb-${rating}`);
         button.type = 'button';
         button.innerHTML = rating === 'up' ? THUMB_UP : THUMB_DOWN;
         button.setAttribute('aria-label', rating === 'up' ? strings.helpful : strings.notHelpful);
@@ -1453,6 +1474,19 @@ export function initWebchat(
   if (options.fetchConfig === false) markReady();
   else revealTimer = setTimeout(markReady, REVEAL_TIMEOUT_MS);
 
+  /** GET /widget/style.css; '' when it cannot be had, and the widget shows without it. */
+  async function loadCustomCss(version: string): Promise<string> {
+    try {
+      const query = `?projectToken=${encodeURIComponent(options.projectToken ?? '')}&v=${encodeURIComponent(version)}`;
+      const response = await (clientOptions.fetch ?? globalThis.fetch)(`${options.url.replace(/\/$/, '')}/widget/style.css${query}`, {
+        headers: clientOptions.headers,
+      });
+      return response.ok ? await response.text() : '';
+    } catch {
+      return '';
+    }
+  }
+
   const configured = (async () => {
     if (options.fetchConfig !== false) {
       try {
@@ -1461,7 +1495,11 @@ export function initWebchat(
           headers: clientOptions.headers,
         });
         if (response.ok) {
-          const config = (await response.json()) as { agentId?: string; webchat?: WebchatSettings; transport?: string; pageContent?: boolean };
+          const config = (await response.json()) as { agentId?: string; webchat?: WebchatSettings; transport?: string; pageContent?: boolean; customCss?: string | null };
+          // The project's own CSS is a file of its own, named by its version.
+          if (config.webchat && typeof config.customCss === 'string' && config.customCss) {
+            config.webchat.customCss = await loadCustomCss(config.customCss);
+          }
           if (config.webchat) settings = mergeSettings(DEFAULT_SETTINGS, config.webchat, options.settings, shortcutOverrides);
           // A plan that requires the agent's watermark marks it locked, and then
           // it is the one shown — the embed's own settings do not get the last word.

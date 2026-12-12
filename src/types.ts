@@ -123,6 +123,14 @@ export interface WebchatSettings {
   panelWidth?: number;
   panelHeight?: number;
   position: 'bottom-right' | 'bottom-left';
+  /**
+   * The project's own CSS. The widget puts its main selector (`[data-webchat]`) in
+   * front of every selector, so it styles nothing outside the widget, and
+   * leaves out @import and the at-rules a widget style does not need. The
+   * agent does not send it in GET /widget/config: the widget loads it from
+   * GET /widget/style.css. An embed may pass its own in `settings`.
+   */
+  customCss?: string;
 }
 
 export type WebchatSettingsOverrides = {
