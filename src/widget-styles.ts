@@ -132,8 +132,8 @@ export const WIDGET_CSS = `
 /* Short conversations sit at the bottom, next to the composer. */
 .stack { margin-top: auto; display: flex; flex-direction: column; gap: 14px; }
 .thread { display: flex; flex-direction: column; gap: 14px; }
-/* The AI notice: the header's last line, across all three columns, in a lighter shade of the header's text. */
-.disclaimer { grid-column: 1 / -1; margin: -4px 0 0; padding: 0 8px 9px; text-align: center; font-size: 11.5px; line-height: 1.4; color: inherit; opacity: .66; }
+/* The AI notice: the first line of the chat window, under the header; the stack's auto margin keeps short conversations at the bottom. */
+.disclaimer { flex: none; margin: -2px 0 12px; padding: 0 8px; text-align: center; font-size: 11.5px; line-height: 1.4; color: var(--wc-muted); }
 
 /* A block of consecutive messages. Agent: avatar beside, time above the bubbles. Visitor: time above. */
 .group { display: flex; gap: 8px; align-items: flex-start; max-width: 100%; }
