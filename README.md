@@ -119,7 +119,7 @@ initWebchat({
 | `launcherText` | One or two words on the chat button, for example `"Ask AI"`. The widget uses this text only if `launcherIconUrl` and `launcherIcon` are empty. |
 | `showAvatarInHeader`, `showAvatarOnMessages` | `true` or `false`. |
 | `bubbleStyle` | `round` or `wide`. |
-| `colors` | `launcher`, `userBubble`, `assistantBubble`, `background`, `header`, `headerIcon`. Each value is a CSS color. |
+| `colors` | `launcher` (the accent), `userBubble`, `assistantBubble`, `background`, `header`, `headerIcon`, `assistantBorder`, `quickReply`, `input`. Each value is a CSS color; use hex (`#rrggbb`) to get the tints that the widget makes from them. An empty `headerIcon`, `assistantBorder`, `quickReply` or `input` tells the widget to make that color from the others. |
 | `greetings` | A list of messages that show before the first question. |
 | `quickReplies` | Buttons that show under the greetings until the first question. `{ type: "text", label }` sends the label as a message. `{ type: "link", label, url }` opens the URL in a new tab. |
 | `teaser` | `{ enabled, text, delayMs }`. A message next to the button. It shows after `delayMs` milliseconds if the visitor did not open the chat. |

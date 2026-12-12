@@ -13,6 +13,7 @@ import type {
 } from './types.js';
 import type { QuickReply } from './protocol.js';
 import { WIDGET_CSS } from './widget-styles.js';
+import { uiStrings, type UiStrings } from './ui-strings.js';
 
 export interface WebchatWidgetOptions extends Omit<WebchatClientOptions, 'autoConnect'> {
   /**
@@ -101,30 +102,30 @@ const CLOSE_ICON = strokeIcon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>');
 /** On a link quick reply: it opens a page rather than sending a message. */
 const EXTERNAL_ICON = strokeIcon('<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>');
 
-/**
- * Glyphs for the header's "new chat" button; `settings.newChatIcon` names one.
- * The Chat Studio offers the same ids, and an id this build does not know falls
- * back to `bubble-plus`: a conversation, plus one — what the button does.
- */
-export const NEW_CHAT_ICONS: Record<string, string> = {
-  'bubble-plus': LAUNCHER_ICONS.bubble! + '<path d="M12 8.5v6"/><path d="M9 11.5h6"/>',
-  'square-plus': LAUNCHER_ICONS.square! + '<path d="M12 7v6"/><path d="M9 10h6"/>',
-  compose:
-    '<path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/>' +
-    '<path d="M18.4 2.6a2 2 0 0 1 2.9 2.9L12 14.8l-3.8 1 1-3.8z"/>',
-  restart: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
-};
-
 /** How long the widget waits for GET /widget/config before showing itself anyway. */
 const REVEAL_TIMEOUT_MS = 1200;
-const SEND_ICON =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
-  'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-  '<path d="M21.5 2.5 11 13"/><path d="M21.5 2.5 15.5 21.5 11 13 2.5 8.5z"/></svg>';
-const THUMB_UP =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM7 11l4-7a2 2 0 0 1 2 2v4h5.5a2 2 0 0 1 2 2.3l-1.1 7a2 2 0 0 1-2 1.7H7"/></svg>';
-const THUMB_DOWN =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 13V4h3a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1zM17 13l-4 7a2 2 0 0 1-2-2v-4H5.5a2 2 0 0 1-2-2.3l1.1-7a2 2 0 0 1 2-1.7H17"/></svg>';
+/** An arrow pointing up: the send button. */
+const SEND_ICON = strokeIcon('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>');
+/** The header's menu button: three lines, the last one shorter. */
+const MENU_ICON = strokeIcon('<path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h10"/>');
+const PLUS_ICON = strokeIcon('<path d="M12 5v14"/><path d="M5 12h14"/>');
+const TRASH_ICON = strokeIcon('<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13h10l1-13"/>');
+const TRASH_ALL_ICON = strokeIcon('<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13h10l1-13"/><path d="M10 11v6"/><path d="M14 11v6"/>');
+/** Outline thumbs; CSS fills them (fill: currentColor) where the thumbs style says so. */
+const THUMB_PATH = '<path d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>';
+const THUMB_UP = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${THUMB_PATH}</svg>`;
+const THUMB_DOWN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(180 12 12)">${THUMB_PATH}</g></svg>`;
+/** The four looks of the thumbs; see `feedbackStyle`. */
+const FEEDBACK_STYLES = ['ghost', 'solid', 'round', 'pill'];
+/** How far a history row slides to show its delete button. */
+const SWIPE_PX = 88;
+
+/** The open panel's size when the settings give none, and the sizes it may take. */
+export const PANEL_SIZE = { width: 420, height: 720, minWidth: 320, maxWidth: 640, minHeight: 480, maxHeight: 960 } as const;
+
+function panelSize(value: number | undefined, fallback: number, min: number, max: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.min(max, Math.max(min, value))) : fallback;
+}
 
 export const DEFAULT_SETTINGS: WebchatSettings = {
   language: '',
@@ -134,11 +135,14 @@ export const DEFAULT_SETTINGS: WebchatSettings = {
   launcherIcon: '',
   launcherText: '',
   showAvatarInHeader: true,
-  showAvatarOnMessages: false,
+  showAvatarOnMessages: true,
   showTools: false,
   bubbleStyle: 'round',
   teaser: { enabled: false, text: '👋 Have a question? I can help.', delayMs: 8000 },
-  colors: { launcher: '#3b6cff', userBubble: '#3b6cff', assistantBubble: '#f1f4f9', background: '#ffffff', header: '#ffffff', headerIcon: '' },
+  colors: {
+    launcher: '#6b5ce0', userBubble: '#6b5ce0', assistantBubble: '#ffffff', background: '#fbfaff', header: '#fbfaff', headerIcon: '',
+    assistantBorder: '', quickReply: '', input: '',
+  },
   disclaimer: { enabled: false, text: 'Answers are generated by AI and may contain mistakes.' },
   watermark: { enabled: true, html: 'Powered by <a href="https://brainigy.eu">brainigy.eu</a>' },
   inputPlaceholder: 'Type a message…',
@@ -152,6 +156,9 @@ export const DEFAULT_SETTINGS: WebchatSettings = {
   newChatButtonText: 'Start a new chat',
   newChatIcon: 'bubble-plus',
   feedbackEnabled: true,
+  feedbackStyle: 'ghost',
+  panelWidth: PANEL_SIZE.width,
+  panelHeight: PANEL_SIZE.height,
   position: 'bottom-right',
 };
 
@@ -185,16 +192,95 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+/** `#rgb` or `#rrggbb` as numbers; undefined for any other CSS colour (an embed may pass one). */
+function parseHex(color: string): [number, number, number] | undefined {
+  const match = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim());
+  if (!match) return undefined;
+  const hex = match[1]!.length === 3 ? [...match[1]!].map((digit) => digit + digit).join('') : match[1]!;
+  const value = Number.parseInt(hex, 16);
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+
 /** Black or white, whichever reads better on the given hex colour. */
-function contrastColor(hex: string): string {
-  const match = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-  if (!match) return '#14161a';
-  const value = Number.parseInt(match[1]!, 16);
-  const r = (value >> 16) & 255;
-  const g = (value >> 8) & 255;
-  const b = value & 255;
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+function contrastColor(color: string): string {
+  const rgb = parseHex(color);
+  if (!rgb) return '#14161a';
+  const luminance = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
   return luminance > 0.6 ? '#14161a' : '#ffffff';
+}
+
+/**
+ * `weight` of `a` with the rest `b`, as hex. The tints and shades of the panel
+ * are worked out here rather than with CSS color-mix(), which older browsers
+ * drop. Not hex: `a` as it is.
+ */
+function mix(a: string, b: string, weight: number): string {
+  const x = parseHex(a);
+  const y = parseHex(b);
+  if (!x || !y) return a;
+  return `#${x.map((value, index) => Math.round(value * weight + y[index]! * (1 - weight)).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** A hex colour made see-through; any other colour as it is. */
+function alpha(color: string, opacity: number): string {
+  const rgb = parseHex(color);
+  return rgb ? `rgba(${rgb.join(', ')}, ${opacity})` : color;
+}
+
+/**
+ * Every colour of the panel, from the few a project chooses. Text is black or
+ * white by what is behind it; the rest are tints of the accent (`launcher`)
+ * and the background, so one colour change restyles the whole panel.
+ */
+function panelColors(colors: WebchatSettings['colors']): Record<string, string> {
+  const bg = colors.background;
+  const fg = contrastColor(bg);
+  const dark = fg === '#ffffff';
+  const muted = mix(fg, bg, 0.62);
+  const surface = dark ? mix('#ffffff', bg, 0.07) : '#ffffff';
+  const accent = colors.launcher;
+  const headerIcon = colors.headerIcon || accent;
+  const assistant = colors.assistantBubble;
+  const assistantFg = contrastColor(assistant);
+  const chip = colors.quickReply || mix(accent, fg, 0.78);
+  const input = colors.input || surface;
+  return {
+    '--wc-accent': accent,
+    '--wc-on-accent': contrastColor(accent),
+    '--wc-bg': bg,
+    '--wc-fg': fg,
+    '--wc-muted': muted,
+    '--wc-line': alpha(fg, dark ? 0.1 : 0.08),
+    '--wc-surface': surface,
+    '--wc-header-glass': alpha(colors.header, 0.66),
+    '--wc-header-fg': contrastColor(colors.header),
+    '--wc-header-icon-bg': headerIcon,
+    '--wc-header-icon-fg': contrastColor(headerIcon),
+    '--wc-dock-glass': alpha(bg, 0.8),
+    '--wc-drawer-bg': alpha(surface, 0.97),
+    '--wc-user-bg': colors.userBubble,
+    '--wc-user-fg': contrastColor(colors.userBubble),
+    '--wc-assistant-bg': assistant,
+    '--wc-assistant-fg': assistantFg,
+    '--wc-assistant-line': colors.assistantBorder || mix(assistantFg, assistant, 0.08),
+    '--wc-chip': chip,
+    '--wc-chip-bg': mix(chip, bg, 0.07),
+    '--wc-chip-line': mix(chip, bg, 0.26),
+    '--wc-vote-bg': mix(accent, bg, 0.14),
+    '--wc-vote-fg': mix(accent, fg, 0.78),
+    '--wc-input-bg': input,
+    '--wc-input-fg': contrastColor(input),
+    '--wc-input-line': mix(accent, input, 0.16),
+    '--wc-row-active': mix(accent, surface, 0.09),
+    '--wc-hover': alpha(accent, 0.14),
+    '--wc-dot': mix(muted, bg, 0.6),
+    // The solid thumbs: before a vote, and the one not chosen after it.
+    '--wc-thumb-idle': mix(muted, bg, 0.5),
+    '--wc-thumb-off': mix(muted, bg, 0.22),
+    '--wc-danger': dark ? '#ff8a93' : '#c42b36',
+    '--wc-scrim': dark ? 'rgba(0, 0, 0, .45)' : 'rgba(20, 18, 40, .3)',
+    '--wc-gate': alpha(bg, 0.58),
+  };
 }
 
 function initials(name: string): string {
@@ -204,6 +290,42 @@ function initials(name: string): string {
     .slice(0, 2)
     .map((word) => word[0]!.toUpperCase())
     .join('') || '?';
+}
+
+/** A locale for Intl, or undefined (the browser's) for `other` and anything Intl refuses. */
+function localeOf(language: string): string | undefined {
+  if (!language || language === 'other') return undefined;
+  try {
+    return Intl.DateTimeFormat.supportedLocalesOf([language])[0];
+  } catch {
+    return undefined;
+  }
+}
+
+/** When a past conversation last changed, the way the menu lists it: a time today, "Yesterday", then a date. */
+function whenLabel(iso: string, language: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const locale = localeOf(language);
+  const now = new Date();
+  if (date.toDateString() === now.toDateString()) return date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (date.toDateString() === yesterday.toDateString() && typeof Intl.RelativeTimeFormat === 'function') {
+    const word = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-1, 'day');
+    return word.charAt(0).toLocaleUpperCase(locale) + word.slice(1);
+  }
+  return date.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
+}
+
+/** One line of a message for the menu: Markdown marks dropped, whitespace folded, cut short. */
+function oneLine(text: string, max = 90): string {
+  const line = text
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[*_`#>~]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return line.length > max ? `${line.slice(0, max - 1)}…` : line;
 }
 
 function formatTime(iso: string, mode: WebchatSettings['timestamps']): string {
@@ -246,6 +368,9 @@ function storableMessage(message: WebchatMessage): StoredMessage {
   return rest;
 }
 const CONVERSATION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+/** Earlier conversations the menu lists: at most this many, none older than this. */
+const HISTORY_MAX = 20;
+const HISTORY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 function storageRead<T>(key: string): T | undefined {
   try {
@@ -363,9 +488,24 @@ export function initWebchat(
   const panel = element('div', 'panel');
   panel.setAttribute('role', 'dialog');
 
-  const header = element('div', 'header');
+  /** Builds an icon button; its name is set in applySettings, in the widget's language. */
+  const iconButton = (icon: string): HTMLButtonElement => {
+    const button = element('button', 'icon-button');
+    button.type = 'button';
+    button.innerHTML = icon;
+    return button;
+  };
+
+  // Header: menu | avatar and name, centred | close. Each side keeps its
+  // place when its button is hidden, so the name stays in the middle.
+  const header = element('div', 'header glass');
+  const menuButton = iconButton(MENU_ICON);
+  menuButton.setAttribute('aria-haspopup', 'dialog');
+  menuButton.setAttribute('aria-expanded', 'false');
+  const menuSlot = element('div', 'slot');
+  menuSlot.append(menuButton);
+  const identity = element('div', 'identity');
   const headerAvatar = element('div', 'avatar');
-  const titles = element('div');
   const title = element('p', 'title');
   // Only a page's own subtitle is shown. The connection status ("online",
   // "disconnected", …) is not: visitors read it as noise, and a connection that
@@ -373,33 +513,60 @@ export function initWebchat(
   const subtitle = element('p', 'subtitle');
   subtitle.textContent = options.subtitle ?? '';
   subtitle.hidden = !options.subtitle;
-  titles.append(title, subtitle);
-  const spacer = element('div', 'spacer');
-  const newChatButton = element('button', 'icon-button');
-  newChatButton.type = 'button';
-  const closeButton = element('button', 'icon-button');
-  closeButton.innerHTML = CLOSE_ICON;
-  closeButton.setAttribute('aria-label', 'Close chat');
-  closeButton.type = 'button';
-  header.append(headerAvatar, titles, spacer, newChatButton, closeButton);
+  identity.append(headerAvatar, title, subtitle);
+  const closeButton = iconButton(CLOSE_ICON);
+  const closeSlot = element('div', 'slot');
+  closeSlot.append(closeButton);
+  // The AI notice is the header's last line, so it stays in view while the messages scroll.
+  const disclaimer = element('p', 'disclaimer');
+  header.append(menuSlot, identity, closeSlot, disclaimer);
   if (inline) closeButton.hidden = true;
 
-  const disclaimer = element('div', 'disclaimer');
-
+  // The conversation scrolls under the header and the composer; the message blocks live in `thread`.
   const log = element('div', 'log');
   log.setAttribute('role', 'log');
   log.setAttribute('aria-live', 'polite');
+  const stack = element('div', 'stack');
+  const thread = element('div', 'thread');
+  stack.append(thread);
+  log.append(stack);
 
+  const dock = element('div', 'dock glass');
   const composer = element('form', 'composer');
   const input = element('input');
   input.type = 'text';
   input.autocomplete = 'off';
-  input.setAttribute('aria-label', 'Message');
   const sendButton = element('button');
   sendButton.type = 'submit';
   composer.append(input, sendButton);
-
   const watermark = element('div', 'watermark');
+  dock.append(composer, watermark);
+
+  // The menu: a new conversation, and the earlier ones kept in this browser.
+  const scrim = element('div', 'scrim');
+  const drawer = element('div', 'drawer');
+  drawer.setAttribute('role', 'dialog');
+  const drawerHead = element('div', 'drawer-head');
+  const drawerTitle = element('h2');
+  const drawerClose = iconButton(CLOSE_ICON);
+  drawerHead.append(drawerTitle, drawerClose);
+  const newSessionButton = element('button', 'new-session');
+  newSessionButton.type = 'button';
+  const newSessionLabel = element('span');
+  newSessionButton.innerHTML = PLUS_ICON;
+  newSessionButton.append(newSessionLabel);
+  const historyHead = element('div', 'history-head');
+  const historyLabel = element('b');
+  const historyHint = element('span');
+  historyHead.append(historyLabel, historyHint);
+  const historyList = element('div', 'history');
+  historyList.setAttribute('role', 'list');
+  const deleteAllButton = element('button', 'delete-all');
+  deleteAllButton.type = 'button';
+  const deleteAllLabel = element('span');
+  deleteAllButton.innerHTML = TRASH_ALL_ICON;
+  deleteAllButton.append(deleteAllLabel);
+  drawer.append(drawerHead, newSessionButton, historyHead, historyList, deleteAllButton);
 
   const gate = element('div', 'gate');
   const gateCard = element('div', 'gate-card');
@@ -411,7 +578,7 @@ export function initWebchat(
   gate.append(gateCard, gateAccept);
   gate.hidden = true;
 
-  panel.append(header, disclaimer, log, composer, watermark, gate);
+  panel.append(log, header, dock, scrim, drawer, gate);
   panel.hidden = !isOpen;
 
   const teaser = element('div', 'teaser');
@@ -426,11 +593,31 @@ export function initWebchat(
   const launcher = element('button', 'launcher');
   launcher.type = 'button';
   launcher.innerHTML = CHAT_ICON;
-  launcher.setAttribute('aria-label', isOpen ? 'Close chat' : 'Open chat');
   launcher.hidden = !showLauncher;
 
+  root.dataset.menu = 'closed';
   root.append(panel, teaser, launcher);
   shadow.append(root);
+
+  /** The widget's own words, in the project's language; set again with the settings. */
+  let strings: UiStrings = uiStrings(settings.language);
+  launcher.setAttribute('aria-label', isOpen ? strings.closeChat : strings.openChat);
+
+  /**
+   * The log is padded by the header's and the composer's heights, so the first
+   * and last messages are never hidden under them. Both change with the
+   * settings (subtitle, watermark) and the phone's safe areas, so they are
+   * measured rather than assumed. A closed panel measures 0: kept as it was.
+   */
+  const measure = (): void => {
+    const stick = log.scrollHeight - log.scrollTop - log.clientHeight < 24;
+    if (header.offsetHeight > 0) root.style.setProperty('--wc-head-h', `${header.offsetHeight}px`);
+    if (dock.offsetHeight > 0) root.style.setProperty('--wc-dock-h', `${dock.offsetHeight}px`);
+    if (stick) scrollToEnd();
+  };
+  const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : undefined;
+  sizes?.observe(header);
+  sizes?.observe(dock);
 
   // ── client ─────────────────────────────────────────────────────────────────
   const {
@@ -495,33 +682,38 @@ export function initWebchat(
     root.dataset.bubbles = settings.bubbleStyle;
     root.dataset.avatars = String(settings.showAvatarOnMessages);
     root.dataset.timestamps = settings.timestamps;
+    root.dataset.feedback = FEEDBACK_STYLES.includes(settings.feedbackStyle ?? '') ? settings.feedbackStyle! : 'ghost';
     // An image avatar sits on no circle unless a header icon colour was chosen.
     root.dataset.headerIcon = colors.headerIcon ? 'set' : 'auto';
-    root.style.setProperty('--wc-accent', colors.launcher);
-    root.style.setProperty('--wc-on-accent', contrastColor(colors.launcher));
-    root.style.setProperty('--wc-bg', colors.background);
-    root.style.setProperty('--wc-fg', contrastColor(colors.background));
-    root.style.setProperty('--wc-muted', contrastColor(colors.background) === '#ffffff' ? 'rgba(255,255,255,.65)' : '#6b7280');
-    root.style.setProperty('--wc-line', contrastColor(colors.background) === '#ffffff' ? 'rgba(255,255,255,.14)' : 'rgba(20,22,26,.09)');
-    root.style.setProperty('--wc-header-bg', colors.header);
-    root.style.setProperty('--wc-header-fg', contrastColor(colors.header));
-    root.style.setProperty('--wc-header-icon-bg', colors.headerIcon || colors.launcher);
-    root.style.setProperty('--wc-header-icon-fg', contrastColor(colors.headerIcon || colors.launcher));
-    root.style.setProperty('--wc-user-bg', colors.userBubble);
-    root.style.setProperty('--wc-user-fg', contrastColor(colors.userBubble));
-    root.style.setProperty('--wc-assistant-bg', colors.assistantBubble);
-    root.style.setProperty('--wc-assistant-fg', contrastColor(colors.assistantBubble));
+    for (const [name, value] of Object.entries(panelColors(colors))) root.style.setProperty(name, value);
+    root.style.setProperty('--wc-panel-w', `${panelSize(settings.panelWidth, PANEL_SIZE.width, PANEL_SIZE.minWidth, PANEL_SIZE.maxWidth)}px`);
+    root.style.setProperty('--wc-panel-h', `${panelSize(settings.panelHeight, PANEL_SIZE.height, PANEL_SIZE.minHeight, PANEL_SIZE.maxHeight)}px`);
 
+    strings = uiStrings(settings.language);
     panel.setAttribute('aria-label', settings.agentName);
     title.textContent = settings.agentName;
     renderAvatar(headerAvatar, settings.avatarUrl);
     headerAvatar.hidden = !settings.showAvatarInHeader;
-    // An icon: the configured text is its tooltip and accessible name.
-    newChatButton.innerHTML = strokeIcon(NEW_CHAT_ICONS[settings.newChatIcon] ?? NEW_CHAT_ICONS['bubble-plus']!);
-    const newChatLabel = settings.newChatButtonText.trim() || 'Start a new chat';
-    newChatButton.setAttribute('aria-label', newChatLabel);
-    newChatButton.title = newChatLabel;
-    syncNewChatButton();
+    closeButton.setAttribute('aria-label', strings.closeChat);
+    launcher.setAttribute('aria-label', isOpen ? strings.closeChat : strings.openChat);
+    input.setAttribute('aria-label', strings.message);
+
+    // The menu holds a new conversation and the earlier ones; with neither, there is no menu.
+    menuButton.setAttribute('aria-label', strings.openMenu);
+    menuButton.hidden = !settings.showNewChatButton && !settings.persistConversation;
+    drawer.setAttribute('aria-label', strings.menuTitle);
+    drawerTitle.textContent = strings.menuTitle;
+    drawerClose.setAttribute('aria-label', strings.closeMenu);
+    newSessionLabel.textContent = settings.newChatButtonText.trim() || 'Start a new chat';
+    newSessionButton.hidden = !settings.showNewChatButton;
+    historyLabel.textContent = strings.history;
+    historyHint.textContent = strings.swipeHint;
+    deleteAllLabel.textContent = strings.deleteAll;
+    historyHead.hidden = !settings.persistConversation;
+    historyList.hidden = !settings.persistConversation;
+    deleteAllButton.hidden = !settings.persistConversation;
+    if (menuButton.hidden) closeMenu();
+    else if (root.dataset.menu === 'open') renderHistory();
 
     disclaimer.textContent = settings.disclaimer.text;
     disclaimer.hidden = !settings.disclaimer.enabled || !settings.disclaimer.text.trim();
@@ -538,6 +730,7 @@ export function initWebchat(
     privacyAccepted = !settings.privacy.enabled || Boolean(storageRead<string>(privacyKey()));
     gate.hidden = privacyAccepted;
     root.dataset.gated = String(!privacyAccepted);
+    syncGate();
 
     teaserText.textContent = settings.teaser.text;
     renderLauncher();
@@ -574,13 +767,7 @@ export function initWebchat(
     }
   }
 
-  /** Text label, or the paper-plane icon with the label as its accessible name. */
-  /** Starting over means nothing before the visitor has said anything, so the button waits for their first message. */
-  function syncNewChatButton(): void {
-    // Read off the log rather than the client: the Studio's outage preview draws messages the client never sees.
-    newChatButton.hidden = !settings.showNewChatButton || !log.querySelector('.msg[data-role="user"]');
-  }
-
+  /** Text label, or the arrow icon with the label as its accessible name. */
   function renderSendButton(): void {
     const label = settings.sendButtonText.trim() || 'Send';
     const asIcon = settings.sendButtonStyle === 'icon';
@@ -611,7 +798,7 @@ export function initWebchat(
     greetingCount = 0;
     for (const [index, greeting] of settings.greetings.entries()) {
       if (!greeting.trim()) continue;
-      greetingGroup ??= createGroup('assistant', new Date().toISOString(), 'prepend');
+      greetingGroup ??= createGroup('assistant', new Date().toISOString(), 'prepend', true);
       appendBubble('assistant', greeting, `greeting-${index}`, new Date().toISOString(), greetingGroup);
       greetingCount += 1;
     }
@@ -628,7 +815,7 @@ export function initWebchat(
   function quickReplyRow(replies: QuickReply[]): HTMLElement {
     const row = element('div', 'quick-replies');
     row.setAttribute('role', 'group');
-    row.setAttribute('aria-label', 'Suggested replies');
+    row.setAttribute('aria-label', strings.suggested);
     fillQuickReplies(row, replies);
     return row;
   }
@@ -670,31 +857,47 @@ export function initWebchat(
     rendered.delete(`${id}-visitor`);
     rendered.delete(`${id}-reply`);
     reply.dataset.status = 'streaming';
-    entry.bubble.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
+    showTyping(entry.bubble);
     setTimeout(() => {
       reply.dataset.status = 'error';
+      entry.bubble.classList.remove('is-typing');
       entry.bubble.textContent = pickLine(errorLines());
       scrollToEnd();
     }, 900);
   }
 
-  /** A block of messages: head on top (agent: avatar and time; visitor: time only), bubbles stacked underneath. */
-  function createGroup(role: 'user' | 'assistant', createdAt: string, where: 'append' | 'prepend' = 'append'): MessageGroup {
+  /**
+   * A block of messages: the agent's avatar beside it, the time above the
+   * bubbles — "Name · time" on the greetings, which open the conversation.
+   */
+  function createGroup(role: 'user' | 'assistant', createdAt: string, where: 'append' | 'prepend' = 'append', named = false): MessageGroup {
     const node = element('div', 'group');
     node.dataset.role = role;
+    if (role === 'assistant') {
+      const avatar = element('div', 'avatar side-avatar');
+      avatar.setAttribute('aria-hidden', 'true');
+      renderAvatar(avatar, settings.avatarUrl);
+      node.append(avatar);
+    }
+    const main = element('div', 'group-main');
     const head = element('div', 'group-head');
     const time = element('span', 'time', formatTime(createdAt, settings.timestamps));
-    if (role === 'assistant') {
-      const avatar = element('div', 'avatar');
-      renderAvatar(avatar, settings.avatarUrl);
-      head.append(avatar);
-    }
+    if (named) head.append(element('span', 'who', `${settings.agentName} · `));
     head.append(time);
     const body = element('div', 'group-body');
-    node.append(head, body);
-    if (where === 'prepend') log.prepend(node);
-    else log.append(node);
+    main.append(head, body);
+    node.append(main);
+    if (where === 'prepend') thread.prepend(node);
+    else thread.append(node);
     return { role, node, body, time };
+  }
+
+  /** The three dots, in the bubble the reply will fill. */
+  function showTyping(bubble: HTMLElement): void {
+    bubble.classList.remove('md');
+    bubble.classList.add('is-typing');
+    bubble.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
+    bubble.firstElementChild?.setAttribute('aria-label', strings.typing);
   }
 
   function appendBubble(role: 'user' | 'assistant', text: string, id: string, createdAt: string, into?: MessageGroup): HTMLElement {
@@ -719,7 +922,6 @@ export function initWebchat(
     }
     group.body.append(wrapper);
     rendered.set(id, { wrapper, bubble, time, agent });
-    if (role === 'user') syncNewChatButton();
     scrollToEnd();
     return wrapper;
   }
@@ -742,16 +944,16 @@ export function initWebchat(
     const failure = message.error !== undefined ? visitorMessage(message.error, errorLines(), message.id, message.errorCode, settings.language) : undefined;
     if (message.status === 'streaming' && message.text === '') {
       // Nothing to show yet — the agent is thinking or running a tool.
-      entry.bubble.classList.remove('md');
-      entry.bubble.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
+      showTyping(entry.bubble);
     } else if (message.role === 'assistant' && (failure === undefined || message.text !== '')) {
+      entry.bubble.classList.remove('is-typing');
       // Agents answer in Markdown; the user's own text stays literal.
       entry.bubble.classList.add('md');
       entry.bubble.replaceChildren(renderMarkdown(message.text));
       // What arrived before a failure stays; the error reads as the agent's next line.
       if (failure !== undefined) entry.bubble.append(element('p', undefined, failure));
     } else {
-      entry.bubble.classList.remove('md');
+      entry.bubble.classList.remove('md', 'is-typing');
       entry.bubble.textContent = failure ?? message.text;
     }
 
@@ -769,12 +971,16 @@ export function initWebchat(
 
     const canRate = settings.feedbackEnabled && message.status === 'complete';
     agent.feedback.replaceChildren();
+    // Set once a rating was given: the solid style dims the other thumb, the pill tints its outline.
+    agent.feedback.dataset.voted = String(Boolean(message.feedback));
     if (canRate) {
       for (const rating of ['up', 'down'] as const) {
+        // The pill's divider; CSS shows it only in that style.
+        if (rating === 'down') agent.feedback.append(element('span', 'feedback-sep'));
         const button = element('button');
         button.type = 'button';
         button.innerHTML = rating === 'up' ? THUMB_UP : THUMB_DOWN;
-        button.setAttribute('aria-label', rating === 'up' ? 'Good answer' : 'Bad answer');
+        button.setAttribute('aria-label', rating === 'up' ? strings.helpful : strings.notHelpful);
         button.setAttribute('aria-pressed', String(message.feedback === rating));
         button.addEventListener('click', () => {
           client.feedback(message.id, message.feedback === rating ? null : rating);
@@ -829,6 +1035,206 @@ export function initWebchat(
     for (const message of client.messages) renderMessage(message);
   }
 
+  // ── history: earlier conversations, kept in this browser for the menu ──────
+  // The conversation in progress lives under conversationKey(); starting a new
+  // one moves it here, and opening one from here moves it back. Kept only when
+  // the project persists conversations, and written (like everything else)
+  // only once the visitor has sent a first message.
+  const historyKey = () => `${storageBase}:history`;
+
+  function readHistory(): StoredConversation[] {
+    const stored = storageRead<StoredConversation[]>(historyKey());
+    if (!Array.isArray(stored)) return [];
+    const cutoff = Date.now() - HISTORY_MAX_AGE_MS;
+    return stored
+      .filter((entry) => entry && typeof entry.sessionId === 'string' && Array.isArray(entry.messages) && new Date(entry.updatedAt).getTime() > cutoff)
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  function writeHistory(entries: StoredConversation[]): void {
+    if (entries.length === 0) storageRemove(historyKey());
+    else storageWrite(historyKey(), entries.slice(0, HISTORY_MAX));
+  }
+
+  /** The conversation on screen, as it would be stored; undefined until the visitor has said something. */
+  function currentConversation(): StoredConversation | undefined {
+    const sessionId = client.sessionId;
+    const messages = client.messages.filter((message) => message.status === 'complete' || message.status === 'error').map(storableMessage);
+    if (!sessionId || !messages.some((message) => message.role === 'user')) return undefined;
+    return { sessionId, messages, updatedAt: messages[messages.length - 1]!.createdAt };
+  }
+
+  /** Puts the conversation on screen into the history, newest first. */
+  function archiveCurrent(): void {
+    if (!settings.persistConversation) return;
+    const current = currentConversation();
+    if (!current) return;
+    writeHistory([current, ...readHistory().filter((entry) => entry.sessionId !== current.sessionId)]);
+  }
+
+  /** Empties the log down to the greetings, for a new or a reopened conversation. */
+  function clearConversationView(): void {
+    for (const [id, entry] of rendered) {
+      if (!id.startsWith('greeting-')) {
+        entry.wrapper.remove();
+        rendered.delete(id);
+      }
+    }
+    // The outage preview's bubbles are not tracked in `rendered`; clear them too.
+    const greetings = new Set([...rendered.values()].map((entry) => entry.wrapper));
+    for (const node of thread.querySelectorAll<HTMLElement>('.msg')) if (!greetings.has(node)) node.remove();
+    for (const group of [...thread.children]) if (!group.querySelector('.msg')) group.remove();
+    openGroup = undefined;
+    if (greetingGroup && !greetingGroup.node.isConnected) greetingGroup = undefined;
+    notice = undefined;
+  }
+
+  /** Opens an earlier conversation: the one on screen goes into the history in its place. */
+  function resumeConversation(sessionId: string): void {
+    const target = readHistory().find((entry) => entry.sessionId === sessionId);
+    if (!target) return;
+    archiveCurrent();
+    writeHistory(readHistory().filter((entry) => entry.sessionId !== sessionId));
+    client.resume(target.sessionId, target.messages);
+    clearConversationView();
+    // Each render also stores it again as the conversation in progress.
+    for (const message of client.messages) renderMessage(message);
+    closeMenu();
+    if (isOpen) connect();
+  }
+
+  /** Forgets one conversation in this browser; the one on screen is replaced by a new one. */
+  function deleteConversation(sessionId: string): void {
+    if (sessionId === client.sessionId) startOver();
+    else writeHistory(readHistory().filter((entry) => entry.sessionId !== sessionId));
+    renderHistory();
+  }
+
+  function deleteAllConversations(): void {
+    writeHistory([]);
+    if (currentConversation()) startOver();
+    renderHistory();
+  }
+
+  /** The rows of the menu: the conversation on screen first, then the history. */
+  function renderHistory(): void {
+    swiped = undefined;
+    historyList.replaceChildren();
+    if (!settings.persistConversation) return;
+    const current = currentConversation();
+    const entries = [...(current ? [current] : []), ...readHistory().filter((entry) => entry.sessionId !== current?.sessionId)];
+    for (const entry of entries) historyList.append(historyRow(entry, entry === current));
+    if (entries.length === 0) historyList.append(element('p', 'history-empty', strings.noHistory));
+    deleteAllButton.disabled = entries.length === 0;
+  }
+
+  let swiped: HTMLElement | undefined;
+  function setSwiped(row: HTMLElement | undefined): void {
+    if (swiped && swiped !== row) swiped.dataset.swiped = 'false';
+    swiped = row;
+    if (row) row.dataset.swiped = 'true';
+  }
+
+  /**
+   * One conversation in the menu: its first question, when it last changed,
+   * and how it ended. Tap opens it; swiped left (finger or mouse) it shows its
+   * delete button; the Delete key deletes it straight away.
+   */
+  function historyRow(entry: StoredConversation, active: boolean): HTMLElement {
+    const item = element('div', 'hist-item');
+    item.setAttribute('role', 'listitem');
+    const firstQuestion = entry.messages.find((message) => message.role === 'user')?.text ?? '';
+    const last = entry.messages[entry.messages.length - 1]?.text ?? '';
+    const remove = element('button', 'hist-delete');
+    remove.type = 'button';
+    remove.innerHTML = TRASH_ICON;
+    remove.append(strings.delete);
+    remove.setAttribute('aria-label', `${strings.delete}: ${oneLine(firstQuestion, 60)}`);
+    remove.addEventListener('click', () => deleteConversation(entry.sessionId));
+
+    const row = element('button', 'hist-row');
+    row.type = 'button';
+    row.dataset.active = String(active);
+    if (active) row.setAttribute('aria-current', 'true');
+    const top = element('span', 'hist-top');
+    top.append(element('span', 'hist-title', oneLine(firstQuestion, 80)), element('span', 'hist-when', whenLabel(entry.updatedAt, settings.language)));
+    row.append(top, element('span', 'hist-preview', oneLine(last)));
+
+    let pointer: number | undefined;
+    let startX = 0;
+    let startY = 0;
+    let base = 0;
+    let offset = 0;
+    let dragging = false;
+    let dragged = false;
+    row.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      pointer = event.pointerId;
+      startX = event.clientX;
+      startY = event.clientY;
+      base = row.dataset.swiped === 'true' ? -SWIPE_PX : 0;
+      offset = base;
+      dragging = false;
+    });
+    row.addEventListener('pointermove', (event) => {
+      if (event.pointerId !== pointer) return;
+      const dx = event.clientX - startX;
+      if (!dragging) {
+        // A vertical move is the list scrolling, not a swipe.
+        if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(event.clientY - startY)) return;
+        dragging = true;
+        row.dataset.dragging = 'true';
+        row.setPointerCapture?.(event.pointerId);
+      }
+      offset = Math.min(0, Math.max(-SWIPE_PX - 24, base + dx));
+      row.style.transform = `translateX(${offset}px)`;
+    });
+    const release = (event: PointerEvent) => {
+      if (event.pointerId !== pointer) return;
+      pointer = undefined;
+      if (!dragging) return;
+      dragging = false;
+      dragged = true;
+      row.dataset.dragging = 'false';
+      row.style.transform = '';
+      setSwiped(offset < -SWIPE_PX / 2 ? row : undefined);
+      if (row !== swiped) row.dataset.swiped = 'false';
+    };
+    row.addEventListener('pointerup', release);
+    row.addEventListener('pointercancel', release);
+    row.addEventListener('click', () => {
+      // The click that ends a swipe is not a tap.
+      if (dragged) {
+        dragged = false;
+        return;
+      }
+      if (row.dataset.swiped === 'true') return setSwiped(undefined);
+      if (active) closeMenu();
+      else resumeConversation(entry.sessionId);
+    });
+    row.addEventListener('keydown', (event) => {
+      if (event.key === 'Delete') deleteConversation(entry.sessionId);
+    });
+    item.append(remove, row);
+    return item;
+  }
+
+  function openMenu(): void {
+    renderHistory();
+    root.dataset.menu = 'open';
+    menuButton.setAttribute('aria-expanded', 'true');
+    // preventScroll: the drawer is still sliding in, and a focus that scrolls would jump it into place.
+    (newSessionButton.hidden ? drawerClose : newSessionButton).focus({ preventScroll: true });
+  }
+
+  function closeMenu(): void {
+    if (root.dataset.menu !== 'open') return;
+    root.dataset.menu = 'closed';
+    menuButton.setAttribute('aria-expanded', 'false');
+    setSwiped(undefined);
+    if (shadow.activeElement && drawer.contains(shadow.activeElement)) menuButton.focus({ preventScroll: true });
+  }
+
   client.on('message', renderMessage);
   client.on('ready', persist);
   client.on('error', (error) => {
@@ -859,11 +1265,21 @@ export function initWebchat(
   });
 
   // ── privacy gate ───────────────────────────────────────────────────────────
+  /** While the notice shows, the chat behind it is only a picture: no focus, no clicks, nothing read aloud. */
+  function syncGate(): void {
+    for (const part of [log, header, dock]) {
+      part.toggleAttribute('inert', !privacyAccepted);
+      if (privacyAccepted) part.removeAttribute('aria-hidden');
+      else part.setAttribute('aria-hidden', 'true');
+    }
+  }
+
   gateAccept.addEventListener('click', () => {
     privacyAccepted = true;
     storageWrite(privacyKey(), new Date().toISOString());
     gate.hidden = true;
     root.dataset.gated = 'false';
+    syncGate();
     input.focus();
   });
 
@@ -880,7 +1296,7 @@ export function initWebchat(
   function showError(error: unknown): void {
     const text = visitorMessage(error, errorLines(), undefined, undefined, settings.language);
     const bubble = notice?.querySelector('.bubble');
-    if (notice?.isConnected && bubble && log.lastElementChild?.contains(notice) && notice.nextElementSibling === null) {
+    if (notice?.isConnected && bubble && thread.lastElementChild?.contains(notice) && notice.nextElementSibling === null) {
       bubble.textContent = text;
       scrollToEnd();
       return;
@@ -924,7 +1340,8 @@ export function initWebchat(
     syncPageScroll();
     panel.hidden = false;
     teaser.hidden = true;
-    launcher.setAttribute('aria-label', 'Close chat');
+    launcher.setAttribute('aria-label', strings.closeChat);
+    measure();
     // Written only once the visitor has engaged (storageWrite waits for that).
     if (remembersOpen()) storageWrite(openKey(), true);
     connect();
@@ -932,11 +1349,12 @@ export function initWebchat(
   }
 
   function close(): void {
+    closeMenu();
     isOpen = false;
     root.dataset.open = 'false';
     syncPageScroll();
     panel.hidden = true;
-    launcher.setAttribute('aria-label', 'Open chat');
+    launcher.setAttribute('aria-label', strings.openChat);
     storageRemove(openKey());
   }
 
@@ -945,31 +1363,35 @@ export function initWebchat(
     else open();
   }
 
-  function newChat(): void {
+  /** A fresh session and an empty log, without keeping the one on screen. */
+  function startOver(): void {
     client.newSession();
     storageRemove(conversationKey());
-    for (const [id, entry] of rendered) {
-      if (!id.startsWith('greeting-')) {
-        entry.wrapper.remove();
-        rendered.delete(id);
-      }
-    }
-    // The outage preview's bubbles are not tracked in `rendered`; clear them too.
-    const greetings = new Set([...rendered.values()].map((entry) => entry.wrapper));
-    for (const node of log.querySelectorAll<HTMLElement>('.msg')) if (!greetings.has(node)) node.remove();
-    for (const group of [...log.children]) if (!group.querySelector('.msg')) group.remove();
-    openGroup = undefined;
-    if (greetingGroup && !greetingGroup.node.isConnected) greetingGroup = undefined;
-    notice = undefined;
-    syncNewChatButton();
+    clearConversationView();
     if (isOpen) connect();
+  }
+
+  /** A new conversation; the one on screen, if the visitor said anything, goes into the history. */
+  function newChat(): void {
+    archiveCurrent();
+    startOver();
   }
 
   launcher.addEventListener('click', toggle);
   closeButton.addEventListener('click', close);
-  newChatButton.addEventListener('click', newChat);
+  menuButton.addEventListener('click', openMenu);
+  drawerClose.addEventListener('click', closeMenu);
+  scrim.addEventListener('click', closeMenu);
+  newSessionButton.addEventListener('click', () => {
+    newChat();
+    closeMenu();
+    if (privacyAccepted) input.focus();
+  });
+  deleteAllButton.addEventListener('click', deleteAllConversations);
   panel.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !inline) close();
+    if (event.key !== 'Escape') return;
+    if (root.dataset.menu === 'open') closeMenu();
+    else if (!inline) close();
   });
 
   // Enter sends, rather than relying on implicit form submission.
@@ -1103,6 +1525,7 @@ export function initWebchat(
       destroyed = true;
       clearTimeout(teaserTimer);
       clearTimeout(revealTimer);
+      sizes?.disconnect();
       syncPageScroll();
       phone?.removeEventListener?.('change', syncPageScroll);
       client.destroy();
