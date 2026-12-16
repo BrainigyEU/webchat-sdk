@@ -4,7 +4,7 @@ import { pickLine, toneLines } from './error-messages.js';
 import { WebchatError } from './errors.js';
 import { isLimitCode, limitMessage } from './limit-messages.js';
 import { renderMarkdown } from './markdown.js';
-import { renderWatermark } from './watermark.js';
+import { renderLimitedHtml } from './watermark.js';
 import type {
   WebchatClientOptions,
   WebchatMessage,
@@ -735,17 +735,17 @@ export function initWebchat(
     if (menuButton.hidden) closeMenu();
     else if (root.dataset.menu === 'open') renderHistory();
 
-    disclaimer.textContent = settings.disclaimer.text;
-    disclaimer.hidden = !settings.disclaimer.enabled || !settings.disclaimer.text.trim();
+    disclaimer.replaceChildren(renderLimitedHtml(settings.disclaimer.text));
+    disclaimer.hidden = !settings.disclaimer.enabled || !disclaimer.textContent?.trim();
 
-    watermark.replaceChildren(renderWatermark(settings.watermark.html));
+    watermark.replaceChildren(renderLimitedHtml(settings.watermark.html));
     watermark.hidden = !settings.watermark.enabled || !watermark.textContent?.trim();
 
     input.placeholder = settings.inputPlaceholder;
     renderSendButton();
 
     gateTitle.textContent = settings.privacy.title;
-    gateText.textContent = settings.privacy.content;
+    gateText.replaceChildren(renderLimitedHtml(settings.privacy.content));
     gateAccept.textContent = settings.privacy.acceptLabel;
     privacyAccepted = !settings.privacy.enabled || Boolean(storageRead<string>(privacyKey()));
     gate.hidden = privacyAccepted;

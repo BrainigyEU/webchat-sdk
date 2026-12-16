@@ -123,12 +123,12 @@ initWebchat({
 | `greetings` | A list of messages that show before the first question. |
 | `quickReplies` | Buttons that show under the greetings until the first question. `{ type: "text", label }` sends the label as a message. `{ type: "link", label, url }` opens the URL in a new tab. |
 | `teaser` | `{ enabled, text, delayMs }`. A message next to the button. It shows after `delayMs` milliseconds if the visitor did not open the chat. |
-| `disclaimer` | `{ enabled, text }`. A notice that the answers come from AI. |
+| `disclaimer` | `{ enabled, text }`. A notice that the answers come from AI. `text` can have links and some HTML, the same as the watermark (see below). |
 | `inputPlaceholder` | Text. |
 | `sendButtonText` | Text. |
 | `sendButtonStyle` | `text` or `icon`. |
 | `timestamps` | `hidden`, `12h` or `24h`. |
-| `privacy` | `{ enabled, title, content, acceptLabel }`. The visitor must accept this notice before the first message. |
+| `privacy` | `{ enabled, title, content, acceptLabel }`. The visitor must accept this notice before the first message. `content` can have links and some HTML, the same as the watermark (see below). |
 | `persistConversation` | `true`: keep the conversation when the visitor goes to a different page of your website. |
 | `showNewChatButton` | `true` or `false`. |
 | `newChatButtonText` | The tooltip of the "New chat" button. |
@@ -137,6 +137,13 @@ initWebchat({
 | `position` | `bottom-right` or `bottom-left`. |
 
 The "Powered by brainigy.eu" line under the message field is the `watermark` setting. Some plans must show this line. On these plans, the widget always shows the line from the agent, and `settings` cannot change it.
+
+`watermark.html`, `disclaimer.text` and `privacy.content` accept limited HTML:
+
+- `<a href="…">`: the link opens in a new tab. The `href` must start with `https://`, `http://` or `mailto:`. A bare domain (`example.com`) gets `https://`. The widget removes a link with a different `href` (for example `javascript:`) and keeps its text.
+- `<br>`, `<b>`, `<strong>`, `<i>` and `<em>`.
+
+The widget removes all other tags and keeps their text. It removes all attributes, except the `href` of a link. It never puts the text into the page as raw HTML. Plain text shows as before. Thus, if your plain text has `<` or `&`, write `&lt;` or `&amp;`.
 
 ## Show the chat inside your page
 

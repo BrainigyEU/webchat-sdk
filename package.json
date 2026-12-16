@@ -1,6 +1,6 @@
 {
   "name": "webchat-sdk",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "description": "Client SDK for talking to ai-agent instances over socket.io or plain HTTP (SSE), with an agent-issued session token",
   "license": "MIT",
   "type": "module",
@@ -23,6 +23,7 @@
     "build": "tsc -p tsconfig.json && npm run build:browser",
     "build:browser": "esbuild src/browser.ts --bundle --minify --format=iife --global-name=Webchat --outfile=dist/webchatsdk.js --sourcemap --target=es2019",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.json && node --test 'test/*.test.mjs'",
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
@@ -31,6 +32,7 @@
   "devDependencies": {
     "@types/node": "^26.4.1",
     "esbuild": "^0.28.2",
+    "happy-dom": "^21.0.4",
     "typescript": "^7.0.2"
   }
 }

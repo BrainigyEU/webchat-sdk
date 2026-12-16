@@ -64,10 +64,16 @@ export interface WebchatSettings {
     /** The message box; empty = white on a light panel, a lighter shade of `background` on a dark one. Absent from older agents. */
     input?: string;
   };
+  /**
+   * The AI notice under the header. `text` takes the same limited HTML as
+   * `watermark.html`: links (`<a href>`, http(s) or mailto — a bare domain gets
+   * https://), `<br>` and `<b>`/`<strong>`/`<i>`/`<em>`; anything else is shown
+   * as its text. Hidden when not enabled or when no visible text is left.
+   */
   disclaimer: { enabled: boolean; text: string };
   /**
    * The line under the composer. `html` may hold links (`<a href>`, http(s) or
-   * mailto — a bare domain gets https://) and `<b>`/`<strong>`/`<i>`/`<em>`;
+   * mailto — a bare domain gets https://), `<br>` and `<b>`/`<strong>`/`<i>`/`<em>`;
    * anything else is shown as its text.
    */
   watermark: {
@@ -94,7 +100,10 @@ export interface WebchatSettings {
    */
   quickReplies?: QuickReply[];
   timestamps: 'hidden' | '12h' | '24h';
-  /** Gate the composer behind a notice until accepted (remembered in localStorage). */
+  /**
+   * Gate the composer behind a notice until accepted (remembered in localStorage).
+   * `content` takes the same limited HTML as `disclaimer.text`; its line breaks show as written.
+   */
   privacy: { enabled: boolean; title: string; content: string; acceptLabel: string };
   /**
    * Keep the transcript in localStorage and resume the session across pages.
