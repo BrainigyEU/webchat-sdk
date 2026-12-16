@@ -134,6 +134,8 @@ export const WIDGET_CSS = `
 .thread { display: flex; flex-direction: column; gap: 14px; }
 /* The AI notice: the first line of the chat window, under the header; the stack's auto margin keeps short conversations at the bottom. */
 .disclaimer { flex: none; margin: -2px 0 12px; padding: 0 8px; text-align: center; font-size: 11.5px; line-height: 1.4; color: var(--wc-muted); }
+.disclaimer a { color: inherit; text-decoration: underline; }
+.disclaimer a:focus-visible { outline: 2px solid var(--wc-accent); outline-offset: 2px; border-radius: 2px; }
 
 /* A block of consecutive messages. Agent: avatar beside, time above the bubbles. Visitor: time above. */
 .group { display: flex; gap: 8px; align-items: flex-start; max-width: 100%; }
@@ -309,6 +311,8 @@ export const WIDGET_CSS = `
 .gate .gate-card { background: var(--wc-surface); color: var(--wc-fg); border: 1px solid var(--wc-line); border-radius: 20px; padding: 16px; font-size: 13.5px; line-height: 1.55; max-height: 60%; overflow: auto; box-shadow: 0 12px 40px rgba(30, 20, 80, .14); }
 .gate h3 { margin: 0 0 8px; font-size: 15px; }
 .gate p { margin: 0; white-space: pre-wrap; }
+.gate p a { color: inherit; text-decoration: underline; }
+.gate p a:focus-visible { outline: 2px solid var(--wc-accent); outline-offset: 2px; border-radius: 2px; }
 .gate button { border: 0; border-radius: 16px; height: 52px; cursor: pointer; background: var(--wc-accent); color: var(--wc-on-accent); font-size: 15px; font-weight: 600; }
 
 /* Phones: an open floating chat takes the whole screen. The launcher hides
