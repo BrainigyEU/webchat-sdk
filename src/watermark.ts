@@ -1,10 +1,11 @@
 /**
- * The "Powered by …" line under the composer.
+ * Limited HTML for the lines written in the Chat Studio: the "Powered by …"
+ * line under the composer, the AI disclaimer and the privacy notice.
  *
- * Its text is HTML written in the Chat Studio, and it is rendered on the
+ * Their text is HTML written in the Chat Studio, and it is rendered on the
  * customer's page — so it is never handed to `innerHTML`. It is parsed into an
  * inert document (DOMParser runs no scripts and loads nothing), then rebuilt
- * node by node from a short allowlist: links and emphasis. Every other element
+ * node by node from a short allowlist: links, line breaks and emphasis. Every other element
  * is reduced to its text, and every attribute but a link's checked `href` is
  * dropped, so no handler, style or script can come through.
  */
@@ -56,7 +57,7 @@ function rebuild(source: Node, into: Node): void {
   }
 }
 
-export function renderWatermark(html: string): DocumentFragment {
+export function renderLimitedHtml(html: string): DocumentFragment {
   const fragment = document.createDocumentFragment();
   const parsed = new DOMParser().parseFromString(html, 'text/html');
   rebuild(parsed.body, fragment);
