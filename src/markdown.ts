@@ -12,7 +12,7 @@ const INLINE = /(`[^`]+`)|(\*\*[^*]+\*\*)|(\*[^*\n]+\*)|(_[^_\n]+_)|(\[[^\]\n]+\
 
 /** Only linkify schemes that are safe to hand to the browser. */
 function safeHref(url: string): string | null {
-  return /^(https?:\/\/|mailto:)/i.test(url) ? url : null;
+  return /^(https?:\/\/|mailto:|tel:)/i.test(url) ? url : null;
 }
 
 /** Emphasis, inline code and links inside one line of text. */
@@ -38,8 +38,12 @@ function renderInline(text: string, into: Node): void {
       if (href) {
         const link = document.createElement('a');
         link.href = href;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
+        // A web page opens in a new tab; a call or an email opens its app, and
+        // a new tab would only stay behind empty.
+        if (/^https?:/i.test(href)) {
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+        }
         link.textContent = label;
         into.appendChild(link);
       } else {
