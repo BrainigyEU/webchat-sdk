@@ -880,8 +880,7 @@ export function initWebchat(
     showTyping(entry.bubble);
     setTimeout(() => {
       reply.dataset.status = 'error';
-      entry.bubble.classList.remove('is-typing');
-      entry.bubble.textContent = pickLine(errorLines());
+      setAgentText(entry.bubble, pickLine(errorLines()));
       scrollToEnd();
     }, 900);
   }
@@ -929,7 +928,9 @@ export function initWebchat(
     const lead = group.body.childElementCount === 0;
     const wrapper = element('div', 'msg');
     wrapper.dataset.role = role;
-    const bubble = element('div', 'bubble', text);
+    const bubble = element('div', 'bubble');
+    if (role === 'assistant' && text !== '') setAgentText(bubble, text);
+    else bubble.textContent = text;
     wrapper.append(bubble);
     // The time belongs to the block; only its first message writes it.
     const time = lead ? group.time : element('span', 'time');
@@ -944,6 +945,16 @@ export function initWebchat(
     rendered.set(id, { wrapper, bubble, time, agent });
     scrollToEnd();
     return wrapper;
+  }
+
+  /**
+   * Everything the agent side says — replies, greetings, error notices — is
+   * Markdown. Only the visitor's own text stays literal.
+   */
+  function setAgentText(bubble: HTMLElement, text: string): void {
+    bubble.classList.remove('is-typing');
+    bubble.classList.add('md');
+    bubble.replaceChildren(renderMarkdown(text));
   }
 
   function scrollToEnd(): void {
@@ -965,13 +976,10 @@ export function initWebchat(
     if (message.status === 'streaming' && message.text === '') {
       // Nothing to show yet — the agent is thinking or running a tool.
       showTyping(entry.bubble);
-    } else if (message.role === 'assistant' && (failure === undefined || message.text !== '')) {
-      entry.bubble.classList.remove('is-typing');
-      // Agents answer in Markdown; the user's own text stays literal.
-      entry.bubble.classList.add('md');
-      entry.bubble.replaceChildren(renderMarkdown(message.text));
+    } else if (message.role === 'assistant') {
       // What arrived before a failure stays; the error reads as the agent's next line.
-      if (failure !== undefined) entry.bubble.append(element('p', undefined, failure));
+      setAgentText(entry.bubble, message.text !== '' ? message.text : (failure ?? ''));
+      if (failure !== undefined && message.text !== '') entry.bubble.append(renderMarkdown(failure));
     } else {
       entry.bubble.classList.remove('md', 'is-typing');
       entry.bubble.textContent = failure ?? message.text;
@@ -1318,7 +1326,7 @@ export function initWebchat(
     const text = visitorMessage(error, errorLines(), undefined, undefined, settings.language);
     const bubble = notice?.querySelector('.bubble');
     if (notice?.isConnected && bubble && thread.lastElementChild?.contains(notice) && notice.nextElementSibling === null) {
-      bubble.textContent = text;
+      setAgentText(bubble as HTMLElement, text);
       scrollToEnd();
       return;
     }
