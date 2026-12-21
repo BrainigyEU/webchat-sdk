@@ -109,6 +109,7 @@ const REVEAL_TIMEOUT_MS = 1200;
 const SEND_ICON = strokeIcon('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>');
 /** The header's menu button: three lines, the last one shorter. */
 const MENU_ICON = strokeIcon('<path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h10"/>');
+const ARROW_DOWN_ICON = strokeIcon('<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>');
 const PLUS_ICON = strokeIcon('<path d="M12 5v14"/><path d="M5 12h14"/>');
 const TRASH_ICON = strokeIcon('<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13h10l1-13"/>');
 const TRASH_ALL_ICON = strokeIcon('<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13h10l1-13"/><path d="M10 11v6"/><path d="M14 11v6"/>');
@@ -585,7 +586,12 @@ export function initWebchat(
   gate.append(gateCard, gateAccept);
   gate.hidden = true;
 
-  panel.append(log, header, dock, scrim, drawer, gate);
+  const scrollDown = element('button', 'scroll-down');
+  scrollDown.type = 'button';
+  scrollDown.innerHTML = ARROW_DOWN_ICON;
+  scrollDown.dataset.shown = 'false';
+
+  panel.append(log, scrollDown, header, dock, scrim, drawer, gate);
   panel.hidden = !isOpen;
 
   const teaser = element('div', 'teaser');
@@ -617,14 +623,38 @@ export function initWebchat(
    * measured rather than assumed. A closed panel measures 0: kept as it was.
    */
   const measure = (): void => {
-    const stick = log.scrollHeight - log.scrollTop - log.clientHeight < 24;
     if (header.offsetHeight > 0) root.style.setProperty('--wc-head-h', `${header.offsetHeight}px`);
     if (dock.offsetHeight > 0) root.style.setProperty('--wc-dock-h', `${dock.offsetHeight}px`);
-    if (stick) scrollToEnd();
+    if (pinned) scrollToEnd();
+    else syncPinned();
   };
+  let pinned = true;
+  let gliding = false;
+  function setPinned(value: boolean): void {
+    pinned = value;
+    scrollDown.dataset.shown = String(!value);
+  }
+  function syncPinned(): void {
+    if (log.clientHeight === 0) return;
+    const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 24;
+    if (atEnd) gliding = false;
+    if (atEnd || !gliding) setPinned(atEnd);
+  }
+  log.addEventListener('scroll', syncPinned, { passive: true });
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+    log.addEventListener(type, () => { gliding = false; }, { passive: true });
+  }
+  scrollDown.addEventListener('click', () => {
+    gliding = true;
+    setPinned(true);
+    if (typeof log.scrollTo === 'function') log.scrollTo({ top: log.scrollHeight, behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    else scrollToEnd();
+  });
   const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : undefined;
   sizes?.observe(header);
   sizes?.observe(dock);
+  sizes?.observe(stack);
+  sizes?.observe(log);
 
   // ── client ─────────────────────────────────────────────────────────────────
   const {
@@ -717,6 +747,8 @@ export function initWebchat(
     closeButton.setAttribute('aria-label', strings.closeChat);
     launcher.setAttribute('aria-label', isOpen ? strings.closeChat : strings.openChat);
     input.setAttribute('aria-label', strings.message);
+    scrollDown.setAttribute('aria-label', strings.scrollDown);
+    scrollDown.title = strings.scrollDown;
 
     // The menu holds a new conversation and the earlier ones; with neither, there is no menu.
     menuButton.setAttribute('aria-label', strings.openMenu);
@@ -958,6 +990,7 @@ export function initWebchat(
   }
 
   function scrollToEnd(): void {
+    setPinned(true);
     log.scrollTop = log.scrollHeight;
   }
 
@@ -987,7 +1020,7 @@ export function initWebchat(
 
     const agent = entry.agent;
     if (agent) renderAgentParts(agent, message);
-    scrollToEnd();
+    if (pinned) scrollToEnd();
     persist();
   }
 
@@ -1371,6 +1404,7 @@ export function initWebchat(
     teaser.hidden = true;
     launcher.setAttribute('aria-label', strings.closeChat);
     measure();
+    scrollToEnd();
     // Written only once the visitor has engaged (storageWrite waits for that).
     if (remembersOpen()) storageWrite(openKey(), true);
     connect();
