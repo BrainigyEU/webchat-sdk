@@ -106,6 +106,7 @@ initWebchat({
     launcherTextIcon: "spark",
     greetings: ["Hello!", "Ask me about your order."],
     timestamps: "24h",
+    messageFormat: "markdown",
     teaser: { enabled: true, text: "Do you need help?", delayMs: 5000 },
   },
 });
@@ -115,6 +116,7 @@ initWebchat({
 |---|---|
 | `agentName` | Text. |
 | `avatarUrl` | The address of an image. Empty: the widget shows the initials of the agent name. |
+| `avatarCharacter` | A built-in drawn avatar: `sprout`, `drop` or `sunny`. Its body has the colour of `colors.launcher`. It replaces `avatarUrl`. Empty (the default): the widget uses `avatarUrl`. |
 | `launcherIconUrl` | The address of an image for the chat button. |
 | `launcherIcon` | `bubble`, `square`, `plane` or `spark`. |
 | `launcherText` | One or two words on the chat button, for example `"Ask AI"`. The widget uses this text only if `launcherIconUrl` and `launcherIcon` are empty. |
@@ -130,6 +132,7 @@ initWebchat({
 | `sendButtonText` | Text. |
 | `sendButtonStyle` | `text` or `icon`. |
 | `timestamps` | `hidden`, `12h` or `24h`. |
+| `messageFormat` | How the widget shows the agent's messages: `markdown` (the default), `html` or `raw`. `html` keeps only safe tags (paragraphs, lists, headings, emphasis, code, tables, quotes, `https` images and `https`/`mailto`/`tel` links) and removes scripts, styles and event attributes. `raw` shows the text as written, with no formatting. The visitor's messages are always raw. |
 | `privacy` | `{ enabled, title, content, acceptLabel }`. The visitor must accept this notice before the first message. `content` can have links and some HTML, the same as the watermark (see below). |
 | `persistConversation` | `true`: keep the conversation when the visitor goes to a different page of your website. |
 | `showNewChatButton` | `true` or `false`. |

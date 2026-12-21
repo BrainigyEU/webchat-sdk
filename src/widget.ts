@@ -4,8 +4,11 @@ import { pickLine, toneLines } from './error-messages.js';
 import { WebchatError } from './errors.js';
 import { isLimitCode, limitMessage } from './limit-messages.js';
 import { renderMarkdown } from './markdown.js';
+import { renderHtml } from './html.js';
+import { avatarSvg, isAvatarCharacter } from './avatars.js';
 import { renderLimitedHtml } from './watermark.js';
 import type {
+  MessageFormat,
   WebchatClientOptions,
   WebchatMessage,
   WebchatSettings,
@@ -133,10 +136,12 @@ export const DEFAULT_SETTINGS: WebchatSettings = {
   language: '',
   agentName: 'Chat',
   avatarUrl: '',
+  avatarCharacter: '',
   launcherIconUrl: '',
   launcherIcon: '',
   launcherText: '',
   launcherTextIcon: '',
+  messageFormat: 'markdown',
   showAvatarInHeader: true,
   showAvatarOnMessages: true,
   showTools: false,
@@ -743,7 +748,8 @@ export function initWebchat(
     strings = uiStrings(settings.language);
     panel.setAttribute('aria-label', settings.agentName);
     title.textContent = settings.agentName;
-    renderAvatar(headerAvatar, settings.avatarUrl);
+    renderAvatar(headerAvatar);
+    for (const node of root.querySelectorAll<HTMLElement>('.side-avatar')) renderAvatar(node);
     headerAvatar.hidden = !settings.showAvatarInHeader;
     closeButton.setAttribute('aria-label', strings.closeChat);
     launcher.setAttribute('aria-label', isOpen ? strings.closeChat : strings.openChat);
@@ -804,12 +810,16 @@ export function initWebchat(
    */
   function renderLauncher(): void {
     const chose = Boolean(settings.launcherIcon || settings.launcherText.trim());
+    const character = !settings.launcherIconUrl && !chose && isAvatarCharacter(settings.avatarCharacter) ? settings.avatarCharacter : undefined;
     const url = settings.launcherIconUrl || (chose ? '' : settings.avatarUrl);
-    const label = url || settings.launcherIcon ? '' : settings.launcherText.trim();
+    const label = url || character || settings.launcherIcon ? '' : settings.launcherText.trim();
     launcher.dataset.text = String(Boolean(label));
     launcher.dataset.icon = 'false';
+    launcher.dataset.character = String(Boolean(character));
     launcher.replaceChildren();
-    if (url) {
+    if (character) {
+      launcher.innerHTML = avatarSvg(character, settings.colors.launcher);
+    } else if (url) {
       const img = element('img');
       img.src = url;
       img.alt = '';
@@ -837,10 +847,15 @@ export function initWebchat(
     else sendButton.textContent = label;
   }
 
-  function renderAvatar(node: HTMLElement, url: string): void {
+  function renderAvatar(node: HTMLElement): void {
+    const character = isAvatarCharacter(settings.avatarCharacter) ? settings.avatarCharacter : undefined;
+    const url = settings.avatarUrl;
     node.replaceChildren();
-    node.classList.toggle('image', Boolean(url));
-    if (url) {
+    node.classList.toggle('image', Boolean(character || url));
+    node.classList.toggle('character', Boolean(character));
+    if (character) {
+      node.innerHTML = avatarSvg(character, settings.colors.launcher);
+    } else if (url) {
       const img = element('img');
       img.src = url;
       img.alt = '';
@@ -934,7 +949,7 @@ export function initWebchat(
     if (role === 'assistant') {
       const avatar = element('div', 'avatar side-avatar');
       avatar.setAttribute('aria-hidden', 'true');
-      renderAvatar(avatar, settings.avatarUrl);
+      renderAvatar(avatar);
       node.append(avatar);
     }
     const main = element('div', 'group-main');
@@ -990,10 +1005,16 @@ export function initWebchat(
    * Everything the agent side says — replies, greetings, error notices — is
    * Markdown. Only the visitor's own text stays literal.
    */
-  function setAgentText(bubble: HTMLElement, text: string): void {
+  function setAgentText(bubble: HTMLElement, text: string, format: MessageFormat = settings.messageFormat ?? 'markdown'): void {
     bubble.classList.remove('is-typing');
+    bubble.dataset.format = format;
+    if (format === 'raw') {
+      bubble.classList.remove('md');
+      bubble.textContent = text;
+      return;
+    }
     bubble.classList.add('md');
-    bubble.replaceChildren(renderMarkdown(text));
+    bubble.replaceChildren(format === 'html' ? renderHtml(text) : renderMarkdown(text));
   }
 
   function scrollToEnd(): void {
@@ -1018,7 +1039,8 @@ export function initWebchat(
       showTyping(entry.bubble);
     } else if (message.role === 'assistant') {
       // What arrived before a failure stays; the error reads as the agent's next line.
-      setAgentText(entry.bubble, message.text !== '' ? message.text : (failure ?? ''));
+      if (message.text !== '') setAgentText(entry.bubble, message.text);
+      else setAgentText(entry.bubble, failure ?? '', 'markdown');
       if (failure !== undefined && message.text !== '') entry.bubble.append(renderMarkdown(failure));
     } else {
       entry.bubble.classList.remove('md', 'is-typing');

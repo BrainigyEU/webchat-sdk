@@ -7,6 +7,8 @@ import type { WebchatErrorMessages } from './error-messages.js';
  * served by the agent at GET /widget/config. Mirrors the server's
  * `WebchatSettings`; every field can be overridden per embed.
  */
+export type MessageFormat = 'markdown' | 'html' | 'raw';
+
 export interface WebchatSettings {
   agentName: string;
   /**
@@ -23,6 +25,7 @@ export interface WebchatSettings {
   errorMessages?: WebchatErrorMessages;
   /** The agent's one picture — image URL or data URL; empty = an initials badge. */
   avatarUrl: string;
+  avatarCharacter?: string;
   /** Image on the floating launcher; empty = `launcherIcon`, `avatarUrl`, or the built-in bubble. */
   launcherIconUrl: string;
   /**
@@ -38,6 +41,7 @@ export interface WebchatSettings {
    */
   launcherText: string;
   launcherTextIcon?: string;
+  messageFormat?: MessageFormat;
   showAvatarInHeader: boolean;
   showAvatarOnMessages: boolean;
   /** Show tool activity ("knowledge_retrieval · completed") under replies. */

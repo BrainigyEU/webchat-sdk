@@ -82,6 +82,7 @@ export const WIDGET_CSS = `
 .launcher:hover { transform: scale(1.05); }
 .launcher svg { width: 26px; height: 26px; }
 .launcher img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.launcher[data-character="true"] svg { width: 100%; height: 100%; }
 
 .teaser {
   position: relative; max-width: 260px; padding: 12px 34px 12px 14px; border-radius: 20px 20px 6px 20px;
@@ -118,6 +119,7 @@ export const WIDGET_CSS = `
 .subtitle { font-size: 11.5px; opacity: .7; margin: 0; }
 .avatar { width: 36px; height: 36px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--wc-accent); color: var(--wc-on-accent); font-size: 14px; font-weight: 600; overflow: hidden; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar.character svg { width: 100%; height: 100%; display: block; }
 .header .avatar { background: var(--wc-header-icon-bg); color: var(--wc-header-icon-fg); }
 /* A picture brings its own background: a transparent one shows the panel behind it,
    unless a header icon colour was chosen for the header's circle. */
@@ -180,6 +182,11 @@ export const WIDGET_CSS = `
 .bubble.md code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; background: rgba(127, 127, 127, .14); border-radius: 4px; padding: 1px 4px; }
 .bubble.md pre { margin: 0 0 8px; padding: 10px 12px; border-radius: 8px; background: rgba(127, 127, 127, .14); overflow-x: auto; }
 .bubble.md pre code { background: none; padding: 0; white-space: pre; }
+.bubble.md blockquote { margin: 0 0 8px; padding-left: 10px; border-left: 3px solid rgba(127, 127, 127, .35); }
+.bubble.md hr { border: 0; border-top: 1px solid rgba(127, 127, 127, .3); margin: 8px 0; }
+.bubble.md img { display: block; max-width: 100%; height: auto; border-radius: 8px; margin: 0 0 8px; }
+.bubble.md table { border-collapse: collapse; margin: 0 0 8px; font-size: 13px; display: block; max-width: 100%; overflow-x: auto; }
+.bubble.md th, .bubble.md td { border: 1px solid rgba(127, 127, 127, .3); padding: 4px 8px; text-align: left; vertical-align: top; }
 .meta { display: flex; align-items: center; margin-left: -6px; }
 
 .tools { display: flex; flex-wrap: wrap; gap: 6px; }
