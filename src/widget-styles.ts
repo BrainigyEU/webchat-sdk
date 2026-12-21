@@ -77,6 +77,8 @@ export const WIDGET_CSS = `
 }
 /* A word or two instead of a glyph: the circle becomes a pill that grows with it. */
 .launcher[data-text="true"] { width: auto; height: 48px; min-width: 58px; border-radius: 999px; padding: 0 20px; font-size: 15px; font-weight: 600; letter-spacing: .01em; white-space: nowrap; }
+.launcher[data-text="true"][data-icon="true"] { display: inline-flex; align-items: center; gap: 8px; padding: 0 20px 0 16px; }
+.launcher[data-text="true"] svg { width: 20px; height: 20px; flex: none; }
 .launcher:hover { transform: scale(1.05); }
 .launcher svg { width: 26px; height: 26px; }
 .launcher img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
