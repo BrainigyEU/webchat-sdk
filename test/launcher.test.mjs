@@ -1,26 +1,16 @@
-/**
- * The text launcher, with and without an icon on the left of the text. Runs
- * the built widget (dist/) in happy-dom:
- *
- *   npm test
- */
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Window } from 'happy-dom';
 
 const window = new Window({ url: 'https://customer.example/' });
-// The widget reads browser globals (document, Node, DOMParser, ...) at call time.
 for (const key of Object.getOwnPropertyNames(window)) {
   if (key in globalThis) continue;
   try {
     globalThis[key] = window[key];
-  } catch {
-    // Read-only on this Node; the widget does not need it.
-  }
+  } catch {}
 }
 globalThis.window = window;
 globalThis.document = window.document;
-// Node has its own (file-backed) storage globals; the widget gets the page's.
 for (const key of ['localStorage', 'sessionStorage']) {
   Object.defineProperty(globalThis, key, { value: window[key], configurable: true, writable: true });
 }
@@ -34,7 +24,6 @@ after(async () => {
   await window.happyDOM.close();
 });
 
-/** Mounts a widget with only local settings and returns its shadow root. */
 function mount(settings) {
   const widget = initWebchat({
     url: 'http://127.0.0.1:9',

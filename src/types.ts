@@ -37,10 +37,6 @@ export interface WebchatSettings {
    * `launcherIcon` is set — so a label stays stored while a glyph is showing.
    */
   launcherText: string;
-  /**
-   * A glyph from `LAUNCHER_ICONS` on the left of `launcherText`, inside the
-   * pill; empty = the text alone. Used only while the text is showing.
-   */
   launcherTextIcon?: string;
   showAvatarInHeader: boolean;
   showAvatarOnMessages: boolean;
