@@ -19,6 +19,7 @@ export type {
   SseEventName,
 } from './protocol.js';
 export type {
+  MessageFormat,
   TokenGrant,
   TokenProvider,
   WebchatClientOptions,
