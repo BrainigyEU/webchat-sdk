@@ -230,6 +230,18 @@ export const WIDGET_CSS = `
 .quick-reply:hover { border-color: var(--wc-chip); }
 .quick-reply svg { width: 13px; height: 13px; flex: none; }
 
+.scroll-down {
+  position: absolute; left: 50%; bottom: calc(var(--wc-dock-h) + 12px); z-index: 2;
+  width: 38px; height: 38px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid var(--wc-assistant-line); background: var(--wc-surface); color: var(--wc-fg);
+  box-shadow: 0 4px 14px rgba(30, 20, 80, .14); cursor: pointer;
+  opacity: 0; visibility: hidden; transform: translate(-50%, 8px);
+  transition: opacity .15s, transform .15s, visibility 0s .15s;
+}
+.scroll-down[data-shown="true"] { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .15s, transform .15s; }
+.scroll-down:hover { background: var(--wc-row-active); }
+.scroll-down:focus-visible { outline: 2px solid var(--wc-accent); outline-offset: 2px; }
+.scroll-down svg { width: 18px; height: 18px; }
 .dock {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 12px 16px 10px;
   background: var(--wc-dock-glass); display: flex; flex-direction: column; gap: 8px;
@@ -331,7 +343,7 @@ export const WIDGET_CSS = `
 }
 @media (prefers-reduced-motion: reduce) {
   .typing span { animation: none; }
-  .launcher, .scrim, .drawer, .root[data-menu="open"] .drawer, .hist-row { transition: none; }
+  .launcher, .scrim, .drawer, .root[data-menu="open"] .drawer, .hist-row, .scroll-down, .scroll-down[data-shown="true"] { transition: none; }
   .teaser { animation: none; }
 }
 `;
