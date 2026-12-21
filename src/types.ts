@@ -37,6 +37,7 @@ export interface WebchatSettings {
    * `launcherIcon` is set — so a label stays stored while a glyph is showing.
    */
   launcherText: string;
+  launcherTextIcon?: string;
   showAvatarInHeader: boolean;
   showAvatarOnMessages: boolean;
   /** Show tool activity ("knowledge_retrieval · completed") under replies. */

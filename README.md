@@ -103,6 +103,7 @@ initWebchat({
     agentName: "Nova",
     colors: { launcher: "#ff6b3d" },
     launcherText: "Ask AI",
+    launcherTextIcon: "spark",
     greetings: ["Hello!", "Ask me about your order."],
     timestamps: "24h",
     teaser: { enabled: true, text: "Do you need help?", delayMs: 5000 },
@@ -117,6 +118,7 @@ initWebchat({
 | `launcherIconUrl` | The address of an image for the chat button. |
 | `launcherIcon` | `bubble`, `square`, `plane` or `spark`. |
 | `launcherText` | One or two words on the chat button, for example `"Ask AI"`. The widget uses this text only if `launcherIconUrl` and `launcherIcon` are empty. |
+| `launcherTextIcon` | An icon on the left of `launcherText`: `bubble`, `square`, `plane` or `spark`. Empty (the default) shows the text without an icon. |
 | `showAvatarInHeader`, `showAvatarOnMessages` | `true` or `false`. |
 | `bubbleStyle` | `round` or `wide`. |
 | `colors` | `launcher` (the accent), `userBubble`, `assistantBubble`, `background`, `header`, `headerIcon`, `assistantBorder`, `quickReply`, `input`. Each value is a CSS color; use hex (`#rrggbb`) to get the tints that the widget makes from them. An empty `headerIcon`, `assistantBorder`, `quickReply` or `input` tells the widget to make that color from the others. |

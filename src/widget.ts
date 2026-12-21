@@ -136,6 +136,7 @@ export const DEFAULT_SETTINGS: WebchatSettings = {
   launcherIconUrl: '',
   launcherIcon: '',
   launcherText: '',
+  launcherTextIcon: '',
   showAvatarInHeader: true,
   showAvatarOnMessages: true,
   showTools: false,
@@ -806,6 +807,7 @@ export function initWebchat(
     const url = settings.launcherIconUrl || (chose ? '' : settings.avatarUrl);
     const label = url || settings.launcherIcon ? '' : settings.launcherText.trim();
     launcher.dataset.text = String(Boolean(label));
+    launcher.dataset.icon = 'false';
     launcher.replaceChildren();
     if (url) {
       const img = element('img');
@@ -813,7 +815,12 @@ export function initWebchat(
       img.alt = '';
       launcher.append(img);
     } else if (label) {
-      launcher.textContent = label;
+      const glyph = settings.launcherTextIcon ? LAUNCHER_ICONS[settings.launcherTextIcon] ?? LAUNCHER_ICONS.bubble! : '';
+      launcher.dataset.icon = String(Boolean(glyph));
+      if (glyph) launcher.innerHTML = strokeIcon(glyph);
+      const span = element('span');
+      span.textContent = label;
+      launcher.append(span);
     } else {
       launcher.innerHTML = strokeIcon(LAUNCHER_ICONS[settings.launcherIcon] ?? LAUNCHER_ICONS.bubble!);
     }
