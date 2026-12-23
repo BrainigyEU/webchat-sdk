@@ -389,6 +389,13 @@ One turn at a time per socket: sending while the agent is still answering is
 rejected with `busy` rather than interleaved. `WebchatClient` never does that
 itself: it queues `send()` calls, and retries a `busy` until `replyTimeoutMs`.
 
+One client holds at most one connection. After a connection loss socket.io
+reconnects by itself; a `send()` or `connect()` in the meantime closes that
+socket and opens a new one for the same session. If that one cannot connect
+within `connectTimeoutMs`, the call fails, `status` is `disconnected`, and the
+next `send()` or `connect()` tries again. `disconnect()` closes the
+connection, and a `connect()` still in progress rejects with `cancelled`.
+
 ### Over HTTP
 
 `transport: "http"` carries the same protocol without a connection. `connect()`

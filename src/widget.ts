@@ -1385,6 +1385,7 @@ export function initWebchat(
    * than stacking another under it.
    */
   function showError(error: unknown): void {
+    if (error instanceof WebchatError && error.code === 'cancelled') return;
     const text = visitorMessage(error, errorLines(), undefined, undefined, settings.language);
     const bubble = notice?.querySelector('.bubble');
     if (notice?.isConnected && bubble && thread.lastElementChild?.contains(notice) && notice.nextElementSibling === null) {
