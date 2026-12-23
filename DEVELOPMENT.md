@@ -366,6 +366,11 @@ The last two mean the site owner's plan has run out for the month:
 the project's language (English, German, Romanian, French, Spanish or Italian;
 English otherwise) instead of showing a "try again in a moment" line.
 
+The agent can add `limit` to these errors: `demo` when an unclaimed demo agent
+has used all of its questions, `preview` when a Studio preview has reached the
+monthly limit of the plan. The widget then shows a line for that case, and the
+message has the same value in `errorLimit`.
+
 ## Wire protocol
 
 [src/protocol.ts](src/protocol.ts) is the canonical contract;

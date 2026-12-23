@@ -74,6 +74,7 @@ export interface ChatErrorEvent {
    * questions / new conversations left this month; nothing reached the model.
    */
   code: 'agent_error' | 'invalid_message' | 'busy' | 'cancelled' | 'quota_exceeded' | 'session_quota_exceeded';
+  limit?: 'demo' | 'preview';
   message: string;
 }
 

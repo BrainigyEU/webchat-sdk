@@ -610,6 +610,7 @@ export class WebchatClient extends Emitter<WebchatEvents> {
       message.status = 'error';
       message.error = event.message;
       message.errorCode = event.code;
+      message.errorLimit = event.limit;
       this.emit('message', { ...message, tools: [...message.tools] });
     }
 

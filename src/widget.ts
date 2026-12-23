@@ -349,13 +349,13 @@ function formatTime(iso: string, mode: WebchatSettings['timestamps']): string {
  * to the console. `seed` keeps one failed message on one line across
  * re-renders; see error-messages.ts for where the lines come from.
  */
-function visitorMessage(error: unknown, lines: readonly string[], seed?: string, code?: unknown, language?: string): string {
+function visitorMessage(error: unknown, lines: readonly string[], seed?: string, code?: unknown, language?: string, limitKind?: 'demo' | 'preview'): string {
   // A failed reply re-renders with every update; its error was already
   // reported by the client's `error` event when it happened.
   if (seed === undefined) console.warn('[webchat]', error);
   // The owner's plan ran out: not a hiccup, so not "try again in a moment".
   const limit = code ?? (error instanceof WebchatError ? error.code : undefined);
-  if (isLimitCode(limit)) return limitMessage(limit, language);
+  if (isLimitCode(limit)) return limitMessage(limit, language, limitKind);
   return pickLine(lines, seed);
 }
 
@@ -1033,7 +1033,7 @@ export function initWebchat(
     entry.time.textContent = formatTime(message.createdAt, settings.timestamps);
 
     // A failed reply never shows why it failed — see visitorMessage().
-    const failure = message.error !== undefined ? visitorMessage(message.error, errorLines(), message.id, message.errorCode, settings.language) : undefined;
+    const failure = message.error !== undefined ? visitorMessage(message.error, errorLines(), message.id, message.errorCode, settings.language, message.errorLimit) : undefined;
     if (message.status === 'streaming' && message.text === '') {
       // Nothing to show yet — the agent is thinking or running a tool.
       showTyping(entry.bubble);
