@@ -8,6 +8,8 @@
  */
 export const PROTOCOL_VERSION = 1;
 
+export const MAX_MESSAGE_CHARS = 4_000;
+
 /** server → client */
 export interface SessionReadyEvent {
   protocolVersion: number;
@@ -74,6 +76,7 @@ export interface ChatErrorEvent {
    * questions / new conversations left this month; nothing reached the model.
    */
   code: 'agent_error' | 'invalid_message' | 'busy' | 'cancelled' | 'quota_exceeded' | 'session_quota_exceeded';
+  limit?: 'demo' | 'preview';
   message: string;
 }
 

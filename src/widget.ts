@@ -14,7 +14,7 @@ import type {
   WebchatSettings,
   WebchatSettingsOverrides,
 } from './types.js';
-import type { QuickReply } from './protocol.js';
+import { MAX_MESSAGE_CHARS, type QuickReply } from './protocol.js';
 import { WIDGET_CSS } from './widget-styles.js';
 import { scopeCustomCss } from './custom-css.js';
 import { uiStrings, type UiStrings } from './ui-strings.js';
@@ -349,13 +349,14 @@ function formatTime(iso: string, mode: WebchatSettings['timestamps']): string {
  * to the console. `seed` keeps one failed message on one line across
  * re-renders; see error-messages.ts for where the lines come from.
  */
-function visitorMessage(error: unknown, lines: readonly string[], seed?: string, code?: unknown, language?: string): string {
+function visitorMessage(error: unknown, lines: readonly string[], seed?: string, code?: unknown, language?: string, limitKind?: 'demo' | 'preview'): string {
   // A failed reply re-renders with every update; its error was already
   // reported by the client's `error` event when it happened.
   if (seed === undefined) console.warn('[webchat]', error);
   // The owner's plan ran out: not a hiccup, so not "try again in a moment".
   const limit = code ?? (error instanceof WebchatError ? error.code : undefined);
-  if (isLimitCode(limit)) return limitMessage(limit, language);
+  if (isLimitCode(limit)) return limitMessage(limit, language, limitKind);
+  if (limit === 'invalid_message') return uiStrings(language).messageTooLong;
   return pickLine(lines, seed);
 }
 
@@ -550,6 +551,7 @@ export function initWebchat(
   const input = element('input');
   input.type = 'text';
   input.autocomplete = 'off';
+  input.maxLength = MAX_MESSAGE_CHARS;
   const sendButton = element('button');
   sendButton.type = 'submit';
   composer.append(input, sendButton);
@@ -1033,7 +1035,7 @@ export function initWebchat(
     entry.time.textContent = formatTime(message.createdAt, settings.timestamps);
 
     // A failed reply never shows why it failed — see visitorMessage().
-    const failure = message.error !== undefined ? visitorMessage(message.error, errorLines(), message.id, message.errorCode, settings.language) : undefined;
+    const failure = message.error !== undefined ? visitorMessage(message.error, errorLines(), message.id, message.errorCode, settings.language, message.errorLimit) : undefined;
     if (message.status === 'streaming' && message.text === '') {
       // Nothing to show yet — the agent is thinking or running a tool.
       showTyping(entry.bubble);
@@ -1385,6 +1387,7 @@ export function initWebchat(
    * than stacking another under it.
    */
   function showError(error: unknown): void {
+    if (error instanceof WebchatError && error.code === 'cancelled') return;
     const text = visitorMessage(error, errorLines(), undefined, undefined, settings.language);
     const bubble = notice?.querySelector('.bubble');
     if (notice?.isConnected && bubble && thread.lastElementChild?.contains(notice) && notice.nextElementSibling === null) {

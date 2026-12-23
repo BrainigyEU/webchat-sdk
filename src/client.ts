@@ -158,10 +158,11 @@ export class WebchatClient extends Emitter<WebchatEvents> {
     if (this.session && this.transport?.connected) return this.session;
     if (this.connectPromise) return this.connectPromise;
 
-    this.connectPromise = this.open().finally(() => {
-      this.connectPromise = undefined;
+    const attempt = this.open().finally(() => {
+      if (this.connectPromise === attempt) this.connectPromise = undefined;
     });
-    return this.connectPromise;
+    this.connectPromise = attempt;
+    return attempt;
   }
 
   /**
@@ -255,6 +256,7 @@ export class WebchatClient extends Emitter<WebchatEvents> {
     this.failPending(new WebchatError('The client disconnected.', 'disconnected'));
     this.transport?.disconnect();
     this.transport = undefined;
+    this.connectPromise = undefined;
     this.session = undefined;
     this.setStatus('disconnected');
   }
@@ -361,8 +363,10 @@ export class WebchatClient extends Emitter<WebchatEvents> {
 
   private async open(): Promise<SessionReadyEvent> {
     this.setStatus('connecting');
+    const previous = this.transport;
     const transport = this.createTransport();
     this.transport = transport;
+    previous?.disconnect();
     try {
       const event = await transport.connect();
       // The handshake handler below may have hung up on a mismatch.
@@ -393,20 +397,26 @@ export class WebchatClient extends Emitter<WebchatEvents> {
     // Called as a plain function: a browser's `fetch` refuses to run as a
     // method of anything but `window` ("Illegal invocation").
     const fetchImpl = this.options.fetch ?? globalThis.fetch;
+    const isCurrent = () => this.transport === transport;
     const ctx: TransportContext = {
       url: this.options.url,
       token: (options) => this.resolveToken(options),
       dropToken: () => {
-        this.grant = undefined;
+        if (isCurrent()) this.grant = undefined;
       },
       sessionId: () => this.sessionId,
       agentId: () => this.agentId,
       fetch: (input, init) => fetchImpl(input, init),
       headers: this.options.headers,
       handlers: {
-        onEvent: (name, event) => this.handle(name, event),
-        onStatus: (status) => this.setStatus(status),
+        onEvent: (name, event) => {
+          if (isCurrent()) this.handle(name, event);
+        },
+        onStatus: (status) => {
+          if (isCurrent()) this.setStatus(status);
+        },
         onDisconnected: (reason) => {
+          if (!isCurrent()) return;
           this.session = undefined;
           this.setStatus(reason === 'io client disconnect' ? 'disconnected' : 'reconnecting');
           this.failPending(
@@ -416,6 +426,7 @@ export class WebchatClient extends Emitter<WebchatEvents> {
           );
         },
         onError: (error, replyTo) => {
+          if (!isCurrent()) return;
           this.emit('error', error);
           const turn = replyTo ? this.pending.get(replyTo) : undefined;
           if (turn && replyTo) {
@@ -427,12 +438,15 @@ export class WebchatClient extends Emitter<WebchatEvents> {
       },
     };
     const plan = planTransport(this.options.transport);
-    return plan.kind === 'http' ? new HttpTransport(ctx) : new SocketTransport(this.options, ctx, plan.socketTransports);
+    const transport: Transport =
+      plan.kind === 'http' ? new HttpTransport(ctx) : new SocketTransport(this.options, ctx, plan.socketTransports);
+    return transport;
   }
 
   private async resolveToken(options: { fresh?: boolean; sessionId?: string } = {}): Promise<TokenGrant> {
     const cached = this.grant?.token && !isSpent(this.grant, this.grantMintedAt) ? this.grant : undefined;
     if (cached && !options.fresh) return cached;
+    const transport = this.transport;
 
     try {
       const grant = await this.tokenProvider({
@@ -443,6 +457,7 @@ export class WebchatClient extends Emitter<WebchatEvents> {
         // Strictly `true`: a truthy string from a page's config must not turn it on.
         ...(this.options.preview === true ? { preview: true } : {}),
       });
+      if (this.transport !== transport) return grant;
       this.grant = grant;
       this.grantMintedAt = Date.now();
       if (grant.sessionId) this.knownSessionId = grant.sessionId;
@@ -595,6 +610,7 @@ export class WebchatClient extends Emitter<WebchatEvents> {
       message.status = 'error';
       message.error = event.message;
       message.errorCode = event.code;
+      message.errorLimit = event.limit;
       this.emit('message', { ...message, tools: [...message.tools] });
     }
 

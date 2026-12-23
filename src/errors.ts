@@ -30,6 +30,10 @@ export class WebchatError extends Error {
   }
 }
 
+export function connectCancelled(agentId: string | undefined): WebchatError {
+  return new WebchatError('The client disconnected while connecting.', 'cancelled', { agentId });
+}
+
 /** Connect errors socket.io reports come back as the token error codes. */
 const AUTH_CODES = new Set(['missing_token', 'malformed', 'bad_signature', 'expired', 'wrong_agent']);
 

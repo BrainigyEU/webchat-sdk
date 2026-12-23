@@ -1,4 +1,4 @@
-import { WebchatError, toWebchatError } from './errors.js';
+import { WebchatError, connectCancelled, toWebchatError } from './errors.js';
 import {
   PROTOCOL_VERSION,
   type ChatCancelEvent,
@@ -90,6 +90,7 @@ async function* readFrames(body: ReadableStream<Uint8Array>): AsyncGenerator<Sse
  */
 export class HttpTransport implements Transport {
   private ready = false;
+  private closed = false;
   private inFlight: { id: string; controller: AbortController } | undefined;
 
   constructor(private readonly ctx: TransportContext) {}
@@ -106,6 +107,7 @@ export class HttpTransport implements Transport {
     // session is that handshake. (Nothing cached: this is the first mint anyway.)
     const known = ctx.sessionId();
     const grant = await ctx.token(known ? { fresh: true, sessionId: known } : undefined);
+    if (this.closed) throw connectCancelled(ctx.agentId());
     const payload = decodeTokenPayload(grant.token);
     const sessionId = grant.sessionId ?? payload.sid ?? known;
     if (!sessionId) {
@@ -161,6 +163,7 @@ export class HttpTransport implements Transport {
   }
 
   disconnect(): void {
+    this.closed = true;
     this.inFlight?.controller.abort();
     this.inFlight = undefined;
     this.ready = false;
@@ -228,7 +231,7 @@ export class HttpTransport implements Transport {
         handlers.onError(toWebchatError(reason, this.ctx.agentId() ?? 'unknown'), replyTo);
         return;
       }
-      fail({ replyTo, code: response.status === 409 ? 'busy' : 'agent_error', message });
+      fail({ replyTo, code: response.status === 409 ? 'busy' : body.code === 'invalid_message' ? 'invalid_message' : 'agent_error', message });
       return;
     }
 

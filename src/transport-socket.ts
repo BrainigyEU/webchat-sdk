@@ -1,5 +1,5 @@
 import { io, type Socket } from 'socket.io-client';
-import { WebchatError, isAuthFailure, toWebchatError } from './errors.js';
+import { WebchatError, connectCancelled, isAuthFailure, toWebchatError } from './errors.js';
 import type {
   ChatCancelEvent,
   ChatFeedbackEvent,
@@ -19,6 +19,8 @@ type AgentSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
  */
 export class SocketTransport implements Transport {
   private socket: AgentSocket | undefined;
+  private closed = false;
+  private abortConnect: (() => void) | undefined;
 
   constructor(
     private readonly options: WebchatClientOptions,
@@ -35,6 +37,7 @@ export class SocketTransport implements Transport {
     const { ctx } = this;
     // Fail fast with a clear error if the token cannot be obtained at all.
     const grant = await ctx.token();
+    if (this.closed) throw connectCancelled(ctx.agentId());
 
     const socket: AgentSocket = io(ctx.url, {
       path: this.options.socketPath ?? '/webchat',
@@ -58,7 +61,6 @@ export class SocketTransport implements Transport {
     });
 
     this.socket = socket;
-    this.bind(socket);
 
     return new Promise<SessionReadyEvent>((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -84,12 +86,18 @@ export class SocketTransport implements Transport {
 
       const cleanup = () => {
         clearTimeout(timer);
+        this.abortConnect = undefined;
         socket.off('session:ready', onReady);
         socket.off('connect_error', onError);
       };
 
       socket.on('session:ready', onReady);
       socket.on('connect_error', onError);
+      this.abortConnect = () => {
+        cleanup();
+        reject(connectCancelled(ctx.agentId()));
+      };
+      this.bind(socket);
       socket.connect();
     });
   }
@@ -111,7 +119,12 @@ export class SocketTransport implements Transport {
   }
 
   disconnect(): void {
+    this.closed = true;
+    this.abortConnect?.();
+    const engine = this.socket?.io.engine;
+    const opening = engine?.readyState === 'opening';
     this.socket?.disconnect();
+    if (opening) engine?.transport?.close();
     this.socket = undefined;
   }
 

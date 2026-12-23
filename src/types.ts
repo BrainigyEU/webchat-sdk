@@ -222,6 +222,7 @@ export interface WebchatMessage {
   error?: string;
   /** Why it failed, when the agent said (`quota_exceeded`, `agent_error`, …). */
   errorCode?: string;
+  errorLimit?: 'demo' | 'preview';
   /** Token usage: Studio sessions only. */
   usage?: { inputTokens?: number; outputTokens?: number };
   /** The visitor's rating of an assistant message, when feedback is enabled. */

@@ -366,6 +366,15 @@ The last two mean the site owner's plan has run out for the month:
 the project's language (English, German, Romanian, French, Spanish or Italian;
 English otherwise) instead of showing a "try again in a moment" line.
 
+The agent can add `limit` to these errors: `demo` when an unclaimed demo agent
+has used all of its questions, `preview` when a Studio preview has reached the
+monthly limit of the plan. The widget then shows a line for that case, and the
+message has the same value in `errorLimit`.
+
+A message can have at most 4,000 characters. The input of the widget stops there;
+the agent refuses a longer `send()` with `invalid_message`, and the widget tells
+the visitor in the same languages.
+
 ## Wire protocol
 
 [src/protocol.ts](src/protocol.ts) is the canonical contract;
@@ -375,7 +384,7 @@ raises `protocol_mismatch` when they differ.
 
 | Direction | Event | Payload |
 |---|---|---|
-| → agent | `chat:send` | `{ id, text }` — `id` is echoed back as `replyTo` |
+| → agent | `chat:send` | `{ id, text }` — `id` is echoed back as `replyTo`; `text` has at most 4,000 characters |
 | → agent | `chat:cancel` | `{}` |
 | → agent | `chat:reset` | — |
 | ← agent | `session:ready` | agent identity + protocol version |
@@ -388,6 +397,13 @@ raises `protocol_mismatch` when they differ.
 One turn at a time per socket: sending while the agent is still answering is
 rejected with `busy` rather than interleaved. `WebchatClient` never does that
 itself: it queues `send()` calls, and retries a `busy` until `replyTimeoutMs`.
+
+One client holds at most one connection. After a connection loss socket.io
+reconnects by itself; a `send()` or `connect()` in the meantime closes that
+socket and opens a new one for the same session. If that one cannot connect
+within `connectTimeoutMs`, the call fails, `status` is `disconnected`, and the
+next `send()` or `connect()` tries again. `disconnect()` closes the
+connection, and a `connect()` still in progress rejects with `cancelled`.
 
 ### Over HTTP
 
