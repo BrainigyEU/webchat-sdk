@@ -371,6 +371,10 @@ has used all of its questions, `preview` when a Studio preview has reached the
 monthly limit of the plan. The widget then shows a line for that case, and the
 message has the same value in `errorLimit`.
 
+A message can have at most 4,000 characters. The input of the widget stops there;
+the agent refuses a longer `send()` with `invalid_message`, and the widget tells
+the visitor in the same languages.
+
 ## Wire protocol
 
 [src/protocol.ts](src/protocol.ts) is the canonical contract;
@@ -380,7 +384,7 @@ raises `protocol_mismatch` when they differ.
 
 | Direction | Event | Payload |
 |---|---|---|
-| → agent | `chat:send` | `{ id, text }` — `id` is echoed back as `replyTo` |
+| → agent | `chat:send` | `{ id, text }` — `id` is echoed back as `replyTo`; `text` has at most 4,000 characters |
 | → agent | `chat:cancel` | `{}` |
 | → agent | `chat:reset` | — |
 | ← agent | `session:ready` | agent identity + protocol version |

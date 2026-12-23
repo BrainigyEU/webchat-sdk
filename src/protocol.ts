@@ -8,6 +8,8 @@
  */
 export const PROTOCOL_VERSION = 1;
 
+export const MAX_MESSAGE_CHARS = 4_000;
+
 /** server → client */
 export interface SessionReadyEvent {
   protocolVersion: number;

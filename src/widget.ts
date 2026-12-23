@@ -14,7 +14,7 @@ import type {
   WebchatSettings,
   WebchatSettingsOverrides,
 } from './types.js';
-import type { QuickReply } from './protocol.js';
+import { MAX_MESSAGE_CHARS, type QuickReply } from './protocol.js';
 import { WIDGET_CSS } from './widget-styles.js';
 import { scopeCustomCss } from './custom-css.js';
 import { uiStrings, type UiStrings } from './ui-strings.js';
@@ -356,6 +356,7 @@ function visitorMessage(error: unknown, lines: readonly string[], seed?: string,
   // The owner's plan ran out: not a hiccup, so not "try again in a moment".
   const limit = code ?? (error instanceof WebchatError ? error.code : undefined);
   if (isLimitCode(limit)) return limitMessage(limit, language, limitKind);
+  if (limit === 'invalid_message') return uiStrings(language).messageTooLong;
   return pickLine(lines, seed);
 }
 
@@ -550,6 +551,7 @@ export function initWebchat(
   const input = element('input');
   input.type = 'text';
   input.autocomplete = 'off';
+  input.maxLength = MAX_MESSAGE_CHARS;
   const sendButton = element('button');
   sendButton.type = 'submit';
   composer.append(input, sendButton);

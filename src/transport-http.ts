@@ -231,7 +231,7 @@ export class HttpTransport implements Transport {
         handlers.onError(toWebchatError(reason, this.ctx.agentId() ?? 'unknown'), replyTo);
         return;
       }
-      fail({ replyTo, code: response.status === 409 ? 'busy' : 'agent_error', message });
+      fail({ replyTo, code: response.status === 409 ? 'busy' : body.code === 'invalid_message' ? 'invalid_message' : 'agent_error', message });
       return;
     }
 
