@@ -27,12 +27,12 @@
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
-    "socket.io-client": "^4.8.3"
+    "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
-    "@types/node": "^26.4.1",
+    "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "happy-dom": "^21.0.4",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }
