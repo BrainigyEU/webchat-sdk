@@ -121,7 +121,10 @@ export class SocketTransport implements Transport {
   disconnect(): void {
     this.closed = true;
     this.abortConnect?.();
+    const engine = this.socket?.io.engine;
+    const opening = engine?.readyState === 'opening';
     this.socket?.disconnect();
+    if (opening) engine?.transport?.close();
     this.socket = undefined;
   }
 
